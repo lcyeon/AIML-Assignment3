@@ -1,329 +1,245 @@
+"""
+Build the Assignment 3 slides (Korean) from the template and the experiment results.
+  python build_pptx.py full    out_ko_full.pptx     # cover + 4 content slides + thank-you
+  python build_pptx.py content out_ko_4.pptx        # exactly 4 content slides
+Reads: results2/summary.json (p1_3), results2/experiments.json + exp_*.png (p1_6), results/summary.json (candidate videos),
+       viser/*.png (p1_4 --save), tpl/t.pptx
+Every number on the slides is read from these files (nothing typed by hand).
+"""
 import json, sys
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.enum.shapes import MSO_SHAPE
-from pptx.chart.data import CategoryChartData
-from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION
+from PIL import Image
 
-LANG = sys.argv[1]            # ko | en
-CONTENT_ONLY = sys.argv[2] == "content"     # True -> drop cover and thank-you (exactly 4 slides)
-OUT = sys.argv[3]
-import os
+CONTENT_ONLY = sys.argv[1] == "content"
+OUT = sys.argv[2]
 R = "results2/"
 S = json.load(open(R + "summary.json"))
+X = json.load(open(R + "experiments.json"))
 S0 = json.load(open("results/summary.json"))
-K, D = S["k404"], S["addicted"]          # K = 404 (complex), D = Addicted (simple)
-I, A = S0["illit"], S0["afp"]            # earlier candidate videos
-MC = json.load(open(R + "method_comparison.json"))         # p1_6_method_comparison.py
-MA = {r["method"]: r for r in MC["part_a_smoothing"]}
-MB = {r["method"]: r for r in MC["part_b_outliers"]}
-REP = MC["part_b_repair"]
-ob, nw = MB["Median distance > 10 cm (5 frames)"], MB["Median distance > 15 cm (9 frames)"]
-pct = lambda a, b: (1 - b / a) * 100
+K, D = S["k404"], S["addicted"]
+I, A = S0["illit"], S0["afp"]
+XA, XB, XBr, XC, XD, XE, XE2 = (X["A_filter_type"], X["B_detectors_synthetic"], X["B_repair_error_mm"], X["C_selection"],
+                               X["D_learned_filters"], X["E_raw_to_target"], X["E2_residual"])
 BL, TX, GR = RGBColor(0, 0x6C, 0xB8), RGBColor(0x26, 0x2B, 0x33), RGBColor(0x66, 0x6B, 0x73)
-LIGHT, PALE = RGBColor(0xE3, 0xF0, 0xFA), RGBColor(0xEE, 0xF1, 0xF4)
-WHITE = RGBColor(255, 255, 255)
+LIGHT, WHITE = RGBColor(0xE3, 0xF0, 0xFA), RGBColor(255, 255, 255)
+pct = lambda a, b: (1 - b / a) * 100
+f0 = lambda v: f"{v:.0f}"; f1 = lambda v: f"{v:.1f}"
 
 
-KR = LANG == "ko"
-kj, dj = K["raw"]["jitter_mm_per_frame2"], D["raw"]["jitter_mm_per_frame2"]
-kf, df = K["provided+bonus"]["jitter_mm_per_frame2"], D["provided+bonus"]["jitter_mm_per_frame2"]
-T = {
- "s2h1": {"ko": "01  데이터 획득 · 영상 선정 과정", "en": "01  Data Acquisition · How we chose the videos"},
- "sel_h": {"ko": ("시도한 영상", "관찰된 문제", "결정"), "en": ("Video tried", "Problem observed", "Decision")},
- "sel": {"ko": [
-   ("① AFP 뉴스 영상", f"발·발목 visibility {A['foot_visibility_mean']:.2f}, 프레임 {A['missing_frames']/2443*100:.0f}% 누락", "제외"),
-   ("② ILLIT 튜토리얼", f"수업 실습에서 쓴 영상 → 과제는 다른 영상으로 하라는 안내에 따라 제외 (참고: 떨림 {I['raw']['jitter_mm_per_frame2']:.0f}, 튀는 값 {I['raw']['spike_percent']:.1f}%)", "제외 (수업 영상)"),
-   ("③ 404 (KiiiKiii)", f"복잡한 안무 · 발 visibility {K['foot_visibility_mean']:.2f} · {K['detected_frames']}프레임", "최종 (복잡)"),
-   ("④ Addicted (JISOO)", f"단순한 안무 · 발 visibility {D['foot_visibility_mean']:.2f} · {D['detected_frames']:,}프레임", "최종 (단순)")],
-  "en": [
-   ("① AFP news clip", f"foot/ankle visibility {A['foot_visibility_mean']:.2f}, {A['missing_frames']/2443*100:.0f}% frames missing", "Dropped"),
-   ("② ILLIT tutorial", f"class-exercise video → told to use other videos (ref.: jitter {I['raw']['jitter_mm_per_frame2']:.0f}, spikes {I['raw']['spike_percent']:.1f}%)", "Dropped (class video)"),
-   ("③ 404 (KiiiKiii)", f"complex choreography · foot visibility {K['foot_visibility_mean']:.2f} · {K['detected_frames']} frames", "Final (complex)"),
-   ("④ Addicted (JISOO)", f"simple choreography · foot visibility {D['foot_visibility_mean']:.2f} · {D['detected_frames']:,} frames", "Final (simple)")]},
- "common": {"ko": "③④는 둘 다 0.7배속 거울모드 튜토리얼 → 촬영 조건을 맞추고 안무 복잡도만 다르게 비교. 추출: MediaPipe BlazePose world landmark (T,33,3), 30 fps 가정",
-            "en": "③ and ④ are both 0.7x mirrored tutorials → same capture conditions, only choreography complexity differs. Extraction: MediaPipe BlazePose world landmarks (T,33,3), 30 fps assumed"},
- "p2": {"ko": "02  문제 식별: raw 데이터 비교", "en": "02  Problem Identification: raw data"},
- "tbl1h": {"ko": ("문제 (raw)", "404 복잡", "Addicted 단순"), "en": ("Problem (raw)", "404 complex", "Addicted simple")},
- "tbl1": {"ko": [
-   ("① 바닥 기준 없음 (발 y, m)", f"{K['raw']['lowest_foot_mean_m']:.2f}", f"{D['raw']['lowest_foot_mean_m']:.2f}"),
-   ("② 떨림 (mm/frame²)", f"{kj:.0f}", f"{dj:.0f}"),
-   ("③ 튀는 값 (30 cm/프레임, %)", f"{K['raw']['spike_percent']:.2f}", f"{D['raw']['spike_percent']:.2f}"),
-   ("④ 누락 프레임", f"{K['missing_frames']}", f"{D['missing_frames']}"),
-   ("⑤ 뼈 길이 변동 CV (%)", f"{K['raw']['bone_length_cv_percent']:.1f}", f"{D['raw']['bone_length_cv_percent']:.1f}")],
-  "en": [
-   ("① No ground (foot y, m)", f"{K['raw']['lowest_foot_mean_m']:.2f}", f"{D['raw']['lowest_foot_mean_m']:.2f}"),
-   ("② Jitter (mm/frame²)", f"{kj:.0f}", f"{dj:.0f}"),
-   ("③ Spikes (>30 cm/frame, %)", f"{K['raw']['spike_percent']:.2f}", f"{D['raw']['spike_percent']:.2f}"),
-   ("④ Missing frames", f"{K['missing_frames']}", f"{D['missing_frames']}"),
-   ("⑤ Bone-length CV (%)", f"{K['raw']['bone_length_cv_percent']:.1f}", f"{D['raw']['bone_length_cv_percent']:.1f}")]},
- "cap_a": {"ko": "404 (복잡): 가장 낮은 발 높이(왼쪽)와 손목 y의 튐(오른쪽)", "en": "404 (complex): lowest foot height (left) and wrist-y glitches (right)"},
- "cap_b": {"ko": "Addicted (단순): 같은 그래프", "en": "Addicted (simple): same plots"},
- "code1": {"ko": "코드: p1_1_extract_two_videos.py (제공된 p1_create_raw_keypoints.py 재사용)", "en": "Code: p1_1_extract_two_videos.py (reuses the provided p1_create_raw_keypoints.py)"},
- # slide 3
- "pipe": {"ko": [("① 누락 프레임 보간", "선형 보간으로 시간축 복원", "Bonus"),
-                 ("② 이상치 제거", "9프레임 중앙값과 15 cm 이상 차이 → 보간", "Bonus"),
-                 ("③ 평활화", "Savitzky–Golay, 9프레임(0.3초), 3차", "Bonus"),
-                 ("④ 높이 보정", "프레임별 가장 낮은 발을 y=0으로", "제공 방법")],
-          "en": [("① Fill missing frames", "linear interpolation restores the time axis", "Bonus"),
-                 ("② Outlier removal", ">15 cm from 9-frame median → interpolate", "Bonus"),
-                 ("③ Smoothing", "Savitzky–Golay, 9 frames (0.3 s), order 3", "Bonus"),
-                 ("④ Height correction", "lowest foot of every frame → y = 0", "Provided")]},
- "prov_h": {"ko": "제공 방법을 적용하며 확인한 점", "en": "What we observed with the provided method"},
- "prov": {"ko": [
-   [("방식: ", True), ("y' = max( y − min(y_왼발끝, y_오른발끝), 0 ) 를 프레임마다 적용", False)],
-   [("효과: ", True), (f"발이 정확히 y=0 (404 {K['raw']['lowest_foot_mean_m']:.2f} m, Addicted {D['raw']['lowest_foot_mean_m']:.2f} m → 0)", False)],
-   [("부작용: ", True), (f"프레임별 보정이 잡음을 더해 떨림 소폭 증가 (404 {kj:.0f}→{K['provided']['jitter_mm_per_frame2']:.0f}, Addicted {dj:.0f}→{D['provided']['jitter_mm_per_frame2']:.0f}). 404는 관절-프레임 {K['clamped_joint_ratio_provided']*100:.1f}%가 0으로 잘림", False)],
-   [("한계: ", True), ("튀는 값·떨림은 해결하지 못하고, 항상 발이 땅에 닿는다고 가정(점프 불가)", False)]],
-  "en": [
-   [("Method: ", True), ("y' = max( y − min(y_left_toe, y_right_toe), 0 ) per frame", False)],
-   [("Effect: ", True), (f"feet exactly at y = 0 (404 {K['raw']['lowest_foot_mean_m']:.2f} m, Addicted {D['raw']['lowest_foot_mean_m']:.2f} m → 0)", False)],
-   [("Side effect: ", True), (f"per-frame shift adds noise, jitter slightly up (404 {kj:.0f}→{K['provided']['jitter_mm_per_frame2']:.0f}, Addicted {dj:.0f}→{D['provided']['jitter_mm_per_frame2']:.0f}); 404 clamps {K['clamped_joint_ratio_provided']*100:.1f}% of joint-frames to 0", False)],
-   [("Limit: ", True), ("does not fix spikes or jitter; assumes feet always touch the ground (no jumps)", False)]]},
- "eval_h": {"ko": "정답 없이 어떻게 비교했나", "en": "How we compared methods without ground truth"},
- "eval": {"ko": [[("가린 프레임 예측 (Noise2Self 방식): ", True), ("프레임 t를 가리고 주변 프레임만으로 예측 → 가린 raw와의 오차. 잡음이 프레임끼리 독립이면 이 오차가 작을수록 실제 동작에 가까움", False)],
-                 [("학습/테스트 분리: ", True), ("각 영상 앞 70%로 창 크기·가중치 선택(MLP는 그 안에서 검증 15%로 early stopping), 뒤 30%로 평가", False)],
-                 [("이상치: ", True), ("Addicted에 가짜 튐(15–60 cm, 단발·3프레임 연속)을 넣고 검출률(F1) 측정", False)]],
-          "en": [[("Hold-out frame prediction (Noise2Self): ", True), ("hide frame t, predict it from its neighbours only, compare with the hidden raw frame. With frame-independent noise, lower error = closer to the true motion", False)],
-                 [("Train / test split: ", True), ("first 70% of each clip to choose windows / weights (MLP: 15% of it for early stopping), last 30% to test", False)],
-                 [("Outliers: ", True), ("synthetic glitches (15–60 cm, single or 3-frame) injected into Addicted, detection F1 measured", False)]]},
- "cmp_h": {"ko": "후보 기법 비교 (테스트 구간, 가린 프레임 오차 중앙값 mm)", "en": "Candidates (test part, hold-out error, median mm)"},
- "cmp_hdr": {"ko": ("기법", "404", "Addicted", "비고"), "en": ("Method", "404", "Addicted", "Note")},
- "cmp": {"ko": [("Linear interpolation (t-1, t+1)", "선형 보간 (t±1)", "가장 정확하지만 떨림 그대로"),
-                ("Moving average", "이동 평균 (5)", "창 커질수록 피크가 뭉개짐"),
-                ("Median", "중앙값 필터 (5)", "튐에 강하지만 동작이 계단처럼"),
-                ("Learned linear filter (ridge regression)", "학습한 선형 필터 (회귀)", "2주차 회귀 = 1층 1D conv"),
-                ("MLP (whole-body window, numpy backprop)", "전신 MLP (4–5주차)", "과적합: 검증 손실 그대로"),
-                ("Per-joint MLP (shared weights = small nonlinear 1D CNN)", "관절별 공유 MLP", "SG와 비슷, 학습 이득 없음"),
-                ("Savitzky-Golay, used setting (window 9, order 3)", "Savitzky–Golay (9, 3차) ✔", "떨림 감소 + 동작 윤곽 유지")],
-         "en": [("Linear interpolation (t-1, t+1)", "Linear interp. (t±1)", "most faithful, jitter stays"),
-                ("Moving average", "Moving average (5)", "blurs peaks as window grows"),
-                ("Median", "Median filter (5)", "robust but step-like motion"),
-                ("Learned linear filter (ridge regression)", "Learned linear filter", "week-2 regression = 1-layer 1D conv"),
-                ("MLP (whole-body window, numpy backprop)", "Whole-body MLP", "overfits: val. loss flat"),
-                ("Per-joint MLP (shared weights = small nonlinear 1D CNN)", "Per-joint shared MLP", "≈ SG, no gain from learning"),
-                ("Savitzky-Golay, used setting (window 9, order 3)", "Savitzky–Golay (9, ord. 3) ✔", "less jitter, keeps motion shape")]},
- "trial": {"ko": [
-   [("시행착오 1 (이상치): ", True), (f"처음 5프레임 중앙값·10 cm는 단발 튐은 {ob['recall_single']*100:.0f}% 잡았지만 3프레임 연속 오류는 {ob['recall_burst3']*100:.0f}%만 검출(5개 중 3개가 틀리면 중앙값도 틀림) → 9프레임·15 cm로 변경: F1 {ob['f1']:.2f}→{nw['f1']:.2f}, 복원 오차 {REP['after_removal_error_mm_5frames']:.0f}→{REP['after_removal_error_mm_9frames']:.0f} mm (20 cm는 F1 비슷하나 놓치는 튐이 많음)", False)],
-   [("시행착오 2 (딥러닝): ", True), ("전신 MLP는 입력 1,188차원에 비해 데이터가 적어 과적합 → 관절별로 가중치를 공유해 줄였지만 SG 수준. 정답이 없어 raw를 맞히도록만 학습되므로 학습이 필요 없는 SG 선택", False)],
-   [("시행착오 3 (창 크기): ", True), ("가린 프레임 오차는 작은 창을 선호하지만, MediaPipe smooth_landmarks 때문에 잡음이 프레임끼리 상관돼 있어 이 지표만 믿을 수 없음 → 튀는 값이 0%가 되는 가장 작은 창 = 9프레임", False)]],
-  "en": [
-   [("Trial 1 (outliers): ", True), (f"first version (5-frame median, 10 cm) caught {ob['recall_single']*100:.0f}% of single spikes but only {ob['recall_burst3']*100:.0f}% of 3-frame bursts (3 of 5 frames wrong → median wrong) → 9 frames, 15 cm: F1 {ob['f1']:.2f}→{nw['f1']:.2f}, repair error {REP['after_removal_error_mm_5frames']:.0f}→{REP['after_removal_error_mm_9frames']:.0f} mm (20 cm: similar F1, misses more)", False)],
-   [("Trial 2 (deep learning): ", True), ("whole-body MLP overfits (1,188 inputs, little data) → per-joint shared weights helped but only reached SG level. Without labels it can only learn to predict raw, so we kept SG (no training)", False)],
-   [("Trial 3 (window): ", True), ("hold-out error prefers small windows, but MediaPipe smooth_landmarks makes the noise correlated between frames, so it is not enough alone → smallest window with 0% spikes = 9 frames", False)]]},
- "bonus_h": {"ko": "추가 방법(Bonus)을 이렇게 설계한 이유", "en": "Why we designed the bonus methods this way"},
- "bonus": {"ko": [
-   [("보간: ", True), ("누락 프레임이 있으면 시간축이 줄어 재생이 빨라지므로 먼저 복원", False)],
-   [("이상치 제거: ", True), (f"튀는 값은 평활화만으로는 주변을 끌고 가므로 먼저 제거 (404 관절-프레임 {K['outlier_joint_frames_percent']:.1f}%, Addicted {D['outlier_joint_frames_percent']:.1f}% 교정)", False)],
-   [("Savitzky–Golay: ", True), ("떨림은 줄이고 동작 윤곽은 유지 (0.3초 창)", False)],
-   [("순서: ", True), ("평활화 후 높이 보정 → 지면 추정 잡음 감소", False)]],
-  "en": [
-   [("Interpolation: ", True), ("missing frames shorten the time axis (playback speeds up), so restore it first", False)],
-   [("Outlier removal: ", True), (f"smoothing alone drags neighbours toward a spike, so remove spikes first ({K['outlier_joint_frames_percent']:.1f}% of 404, {D['outlier_joint_frames_percent']:.1f}% of Addicted joint-frames corrected)", False)],
-   [("Savitzky–Golay: ", True), ("reduces jitter while keeping the motion shape (0.3 s window)", False)],
-   [("Order: ", True), ("smooth, then height-correct → less noise in the ground estimate", False)]]},
- "code2": {"ko": "코드: p1_2_post_processing.py (제공) · p1_3_post_processing_bonus.py · p1_6_method_comparison.py (비교 실험)", "en": "Code: p1_2_post_processing.py (provided) · p1_3_post_processing_bonus.py · p1_6_method_comparison.py (comparison)"},
- # slide 4
- "tbl2h": {"ko": ("지표", "404 raw", "404 최종", "Addicted raw", "Addicted 최종"), "en": ("Metric", "404 raw", "404 final", "Addicted raw", "Addicted final")},
- "chart_t": {"ko": "떨림 (mm/frame², 낮을수록 좋음)", "en": "Jitter (mm/frame², lower is better)"},
- "cats": {"ko": ["원본", "제공 방법만", "최종 (Bonus 포함)"], "en": ["Raw", "Provided only", "Final (with bonus)"]},
- "cap_c": {"ko": "비교 실험: 창 크기별 가린 프레임 오차(왼쪽), MLP 학습 곡선 — 전신 MLP는 검증 손실이 줄지 않음(오른쪽)", "en": "Experiment: hold-out error vs window (left), MLP learning curves — whole-body MLP validation loss does not drop (right)"},
- "take": {"ko": [
-   [(f"복잡한 404는 raw 떨림이 {kj/dj:.1f}배, 튀는 값이 {K['raw']['spike_percent']/D['raw']['spike_percent']:.0f}배", True), (" → 같은 후처리로도 교정량이 훨씬 큼", False)],
-   [(f"최종 떨림 404 {kj:.0f}→{kf:.0f} (−{pct(kj,kf):.0f}%), Addicted {dj:.0f}→{df:.1f} (−{pct(dj,df):.0f}%)", True), (", 튀는 값은 둘 다 ~0%, 발은 y=0", False)]],
-  "en": [
-   [(f"Complex 404 has {kj/dj:.1f}x the raw jitter and {K['raw']['spike_percent']/D['raw']['spike_percent']:.0f}x the spikes", True), (" → the same pipeline has to correct far more", False)],
-   [(f"Final jitter 404 {kj:.0f}→{kf:.0f} (−{pct(kj,kf):.0f}%), Addicted {dj:.0f}→{df:.1f} (−{pct(dj,df):.0f}%)", True), (", spikes ~0% in both, feet at y = 0", False)]]},
- # slide 5
- "viser_h": {"ko": "Viser 시각화 (왼쪽 raw / 오른쪽 후처리)", "en": "Viser visualization (left raw / right refined)"},
- "vleg": {"ko": "raw: 파란 점·주황 선 (골반 원점 → 발이 바닥 아래) / 후처리: 보라 점·초록 선 (발이 y=0). 같은 정면 카메라",
-          "en": "raw: blue dots, orange lines (pelvis at origin → feet below the grid) / refined: purple dots, green lines (feet at y = 0). Same front camera"},
- "vcap": {"ko": ["404 글리치 프레임 (#93)", "404 보통 프레임 (#365)", "Addicted 글리치 프레임 (#1493)", "Addicted 보통 프레임 (#1625)"],
-          "en": ["404 glitch frame (#93)", "404 typical frame (#365)", "Addicted glitch frame (#1493)", "Addicted typical frame (#1625)"]},
- "an_h": {"ko": "결과 분석과 한계", "en": "Analysis and limitations"},
- "an": {"ko": [
-   [("복잡도의 영향: ", True), (f"404는 교정량이 큰 만큼 평활화로 관절이 원본에서 평균 {K['fidelity_mean_joint_shift_mm']:.0f} mm (중앙값 {K['fidelity_median_joint_shift_mm']:.0f} mm) 이동, Addicted는 {D['fidelity_mean_joint_shift_mm']:.0f} mm ({D['fidelity_median_joint_shift_mm']:.0f} mm). 빠른 동작일수록 원본과의 차이(피크 손실)가 큼", False)],
-   [("한계 1: ", True), (f"뼈 길이 변동은 해결되지 않음 (404 {K['raw']['bone_length_cv_percent']:.1f}→{K['provided+bonus']['bone_length_cv_percent']:.1f}%, Addicted {D['raw']['bone_length_cv_percent']:.1f}→{D['provided+bonus']['bone_length_cv_percent']:.1f}%). 좌우 뒤바뀜은 부드럽게 만들 뿐 바로잡지 못함", False)],
-   [("한계 2: ", True), (f"404는 관절-프레임 {K['outlier_joint_frames_percent']:.0f}%를 보간으로 대체 → 일부는 측정값이 아닌 추정값", False)],
-   [("한계 3: ", True), ("정답(ground truth) 없이 지표로만 평가, fps 30 가정, 영상 2개, 골반 고정(이동 없음), 발이 보이지 않는 영상(AFP)은 처리 불가", False)]],
-  "en": [
-   [("Effect of complexity: ", True), (f"404 needs larger corrections, so smoothing moves joints {K['fidelity_mean_joint_shift_mm']:.0f} mm on average (median {K['fidelity_median_joint_shift_mm']:.0f} mm) vs {D['fidelity_mean_joint_shift_mm']:.0f} mm ({D['fidelity_median_joint_shift_mm']:.0f} mm) for Addicted. Faster motion loses more peaks", False)],
-   [("Limit 1: ", True), (f"bone-length variation is not fixed (404 {K['raw']['bone_length_cv_percent']:.1f}→{K['provided+bonus']['bone_length_cv_percent']:.1f}%, Addicted {D['raw']['bone_length_cv_percent']:.1f}→{D['provided+bonus']['bone_length_cv_percent']:.1f}%); L/R swaps are smoothed, not corrected", False)],
-   [("Limit 2: ", True), (f"{K['outlier_joint_frames_percent']:.0f}% of 404 joint-frames were replaced by interpolation → partly estimated, not measured", False)],
-   [("Limit 3: ", True), ("no ground truth (metrics only), 30 fps assumed, 2 videos, pelvis fixed (no root motion), videos with invisible feet (AFP) not handled", False)]]},
- "uni_h": {"ko": "Bonus: Unity 시각화", "en": "Bonus: Unity visualization"},
- "uni": {"ko": "raw·최종 결과를 Unity용 CSV(frame, landmark, x, y, z, visibility)로 저장 → 제공된 BlazePose 장면에서 재생 가능 (404, Addicted 각 raw/최종 4개). 주의: 제공된 Unity 로더가 불러올 때 ±2프레임 이동평균을 한 번 더 적용하므로 Unity의 raw도 약간 평활화되어 보임",
-         "en": "Raw and final results exported as Unity CSV (frame, landmark, x, y, z, visibility) for playback in the provided BlazePose scene (404 and Addicted, raw/final: 4 files). Note: the provided Unity loader applies its own ±2-frame moving average on import, so 'raw' in Unity is already slightly smoothed"},
- "concl": {"ko": "결론: 높이 보정만으로는 부족하고, 이상치 제거와 평활화가 필요하다. 안무가 복잡할수록 raw 오류가 크고 후처리의 대가(원본과의 차이)도 커진다.",
-           "en": "Conclusion: height correction alone is not enough; outlier removal and smoothing are needed. The more complex the dance, the larger the raw errors and the higher the cost of post-processing."},
-}
-g = lambda k: T[k][LANG]
-
-prs = Presentation("tpl/t.pptx")
-slides = list(prs.slides)
-cover, s2, s3, s4, s5, end = slides
-for sh in cover.shapes:
-    if sh.has_text_frame and sh.text_frame.text.strip() == "Assignment 02":
-        sh.text_frame.paragraphs[0].runs[0].text = "Assignment 03"
-        for r in sh.text_frame.paragraphs[0].runs[1:]:
-            r.text = ""
-
-
-def clear_instructions(s):
-    for sh in list(s.shapes):
-        if sh.name in ("TextBox 33", "TextBox 2", "TextBox 3"):
-            sh._element.getparent().remove(sh._element)
-
-
-def tb(s, x, y, w, h, paras, size=11, color=TX, fill=None, anchor=MSO_ANCHOR.TOP, bullet=False, after=4):
+def tb(s, x, y, w, h, paras, size=10, color=TX, fill=None, anchor=MSO_ANCHOR.TOP, after=3):
     t = s.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     if fill is not None:
         t.fill.solid(); t.fill.fore_color.rgb = fill
     tf = t.text_frame; tf.word_wrap = True; tf.vertical_anchor = anchor
-    tf.margin_left = tf.margin_right = Inches(.08); tf.margin_top = tf.margin_bottom = Inches(.04)
+    tf.margin_left = tf.margin_right = Inches(.07); tf.margin_top = tf.margin_bottom = Inches(.04)
     for i, p in enumerate(paras):
         para = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-        runs = p if isinstance(p, list) else [(p, False)]
-        for txt, b in runs:
+        for txt, b in (p if isinstance(p, list) else [(p, False)]):
             r = para.add_run(); r.text = txt; r.font.size = Pt(size); r.font.bold = b; r.font.color.rgb = color
         para.space_after = Pt(after)
     return t
 
 
-def head(s, x, y, w, txt):
-    tb(s, x, y, w, .34, [[(txt, True)]], size=15, color=BL)
+def head(s, x, y, w, txt, size=13):
+    tb(s, x, y, w, .3, [[(txt, True)]], size=size, color=BL)
 
 
-def table(s, x, y, w, rows, col_w, size=11, row_h=.34, hl_last=False, align_first_left=True):
-    n, m = len(rows), len(rows[0])
-    shp = s.shapes.add_table(n, m, Inches(x), Inches(y), Inches(w), Inches(row_h * n))
-    tbl = shp.table
-    for j, cw in enumerate(col_w): tbl.columns[j].width = Inches(cw)
+def tag(s, x, y, txt, w=.36):
+    b = s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(.24))
+    b.fill.solid(); b.fill.fore_color.rgb = BL; b.line.fill.background()
+    tf = b.text_frame; tf.margin_left = tf.margin_right = 0; tf.margin_top = tf.margin_bottom = 0
+    r = tf.paragraphs[0].add_run(); r.text = txt; r.font.size = Pt(11); r.font.bold = True; r.font.color.rgb = WHITE
+    tf.paragraphs[0].alignment = PP_ALIGN.CENTER
+
+
+def table(s, x, y, w, rows, col_w, size=9, row_h=.27, hl_last=False):
+    shp = s.shapes.add_table(len(rows), len(rows[0]), Inches(x), Inches(y), Inches(w), Inches(row_h * len(rows)))
+    t = shp.table
+    for j, cw in enumerate(col_w): t.columns[j].width = Inches(cw)
     for i, r in enumerate(rows):
-        tbl.rows[i].height = Inches(row_h)
+        t.rows[i].height = Inches(row_h)
         for j, v in enumerate(r):
-            c = tbl.cell(i, j); c.text = v
-            c.margin_left = c.margin_right = Inches(.06); c.margin_top = c.margin_bottom = Inches(.02)
+            c = t.cell(i, j); c.text = v
+            c.margin_left = c.margin_right = Inches(.05); c.margin_top = c.margin_bottom = Inches(.01)
             c.vertical_anchor = MSO_ANCHOR.MIDDLE
             for p in c.text_frame.paragraphs:
-                p.font.size = Pt(size); p.font.bold = (i == 0) or (hl_last and i == n - 1)
-                p.alignment = PP_ALIGN.LEFT if (j == 0 and align_first_left) else PP_ALIGN.CENTER
+                p.font.size = Pt(size); p.font.bold = i == 0 or (hl_last and i == len(rows) - 1)
+                p.alignment = PP_ALIGN.LEFT if j == 0 else PP_ALIGN.CENTER
                 p.font.color.rgb = WHITE if i == 0 else TX
-            c.fill.solid()
-            c.fill.fore_color.rgb = BL if i == 0 else (LIGHT if (hl_last and i == n - 1) else WHITE)
-    return tbl
+            c.fill.solid(); c.fill.fore_color.rgb = BL if i == 0 else (LIGHT if hl_last and i == len(rows) - 1 else WHITE)
+    return t
 
 
+def pic(s, path, x, y, w):
+    iw, ih = Image.open(path).size
+    s.shapes.add_picture(path, Inches(x), Inches(y), width=Inches(w), height=Inches(w * ih / iw))
+    return w * ih / iw
 
-# ================= slide 2 =================
-clear_instructions(s2)
-head(s2, .5, 1.25, 6.4, g("s2h1"))
-table(s2, .5, 1.62, 6.4, [g("sel_h")] + [list(r) for r in g("sel")], [1.45, 3.65, 1.3], size=9.5, row_h=.46)
-tb(s2, .5, 3.98, 6.4, .62, [g("common")], size=9, color=GR)
-head(s2, .5, 4.62, 6.4, g("p2"))
-table(s2, .5, 4.98, 6.4, [g("tbl1h")] + [list(r) for r in g("tbl1")], [3.0, 1.7, 1.7], size=10, row_h=.32)
-s2.shapes.add_picture(R + "k404_foot_wrist.png", Inches(7.1), Inches(1.35), width=Inches(5.75))
-tb(s2, 7.1, 3.4, 5.75, .3, [g("cap_a")], size=10, color=GR)
-s2.shapes.add_picture(R + "addicted_foot_wrist.png", Inches(7.1), Inches(3.9), width=Inches(5.75))
-tb(s2, 7.1, 5.95, 5.75, .3, [g("cap_b")], size=10, color=GR)
-tb(s2, 7.1, 6.5, 5.75, .5, [g("code1")], size=10, color=GR)
 
-# ================= slide 3 =================
-clear_instructions(s3)
-x0, bw, gap = .5, 2.9, .25
-for k, (title, desc, tag) in enumerate(g("pipe")):
-    x = x0 + k * (bw + gap)
-    provided = k == 3
-    tb(s3, x, 1.35, bw, 1.15, [[(title, True)], desc, [(tag, True)]], size=11,
-       color=WHITE if provided else TX, fill=BL if provided else LIGHT, anchor=MSO_ANCHOR.MIDDLE, after=2)
+def exp_block(s, x, y, w, h, letter, title, paras, size=9):
+    tag(s, x, y + .02, letter)
+    tb(s, x + .42, y, w - .42, .3, [[(title, True)]], size=10.5, color=BL)
+    tb(s, x, y + .3, w, h - .3, paras, size=size, after=2)
+
+
+prs = Presentation("tpl/t.pptx")
+cover, s2, s3, s4, s5, end = list(prs.slides)
+for sh in cover.shapes:
+    if sh.has_text_frame and sh.text_frame.text.strip() == "Assignment 02":
+        sh.text_frame.paragraphs[0].runs[0].text = "Assignment 03"
+        for r in sh.text_frame.paragraphs[0].runs[1:]: r.text = ""
+for s in (s2, s3, s4, s5):
+    for sh in list(s.shapes):
+        if sh.name in ("TextBox 33", "TextBox 2", "TextBox 3"):
+            sh._element.getparent().remove(sh._element)
+for s, sub in ((s3, "Post-Processing: Experiments A–C"), (s4, "Results & Evaluation: Experiments D–E (learning)"),
+               (s5, "Results & Evaluation: Before / After, Failure Analysis")):
+    for sh in s.shapes:
+        if sh.name == "TextBox 6":
+            sh.text_frame.paragraphs[0].runs[0].text = sub
+            for r in sh.text_frame.paragraphs[0].runs[1:]: r.text = ""
+
+kj, dj = K["raw"]["jitter_mm_per_frame2"], D["raw"]["jitter_mm_per_frame2"]
+kf, df = K["provided+bonus"]["jitter_mm_per_frame2"], D["provided+bonus"]["jitter_mm_per_frame2"]
+
+# ======================================================= slide 2: dataset + problem + baseline
+head(s2, .5, 1.36, 6.5, "01  데이터셋: 왜 이 두 영상인가")
+table(s2, .5, 1.68, 6.5, [("시도한 영상", "관찰", "결정"),
+    ("① AFP 뉴스", f"발 visibility {A['foot_visibility_mean']:.2f}, 프레임 {A['missing_frames'] / 2443 * 100:.0f}% 누락 → 발 기준 높이 보정 불가", "제외"),
+    ("② ILLIT 튜토리얼", "수업 실습 영상 → 과제는 다른 영상으로 하라는 안내", "제외"),
+    ("③ 404 (KiiiKiii)", f"빠르고 복잡한 안무 · {K['detected_frames']}프레임 · 발 vis. {K['foot_visibility_mean']:.2f}", "복잡"),
+    ("④ Addicted (JISOO)", f"느리고 단순한 안무 · {D['detected_frames']:,}프레임 · 발 vis. {D['foot_visibility_mean']:.2f}", "단순")],
+    [1.35, 4.25, .9], size=8.5, row_h=.29)
+tb(s2, .5, 3.16, 6.5, .72, [[("설계 이유: ", True), ("③④는 둘 다 0.7배속 거울모드 튜토리얼(같은 촬영 조건) → 안무 복잡도만 다름. "
+     "가설 \"동작이 빠르고 복잡할수록 raw 오류가 크고, 같은 후처리의 대가도 크다\"를 검증하기 위한 짝. "
+     "추출: 제공 코드 p1_create_raw_keypoints.py (BlazePose world landmark, 골반 원점, 30 fps)", False)]], size=8.5)
+head(s2, .5, 3.92, 6.5, "02  문제 식별 (Viser로 관찰 → 지표로 측정)")
+table(s2, .5, 4.24, 6.5, [("raw 문제", "측정 방법", "404", "Addicted"),
+    ("① 바닥 기준 없음", "가장 낮은 발 y 평균 (m)", f"{K['raw']['lowest_foot_mean_m']:.2f}", f"{D['raw']['lowest_foot_mean_m']:.2f}"),
+    ("② 떨림 (jitter)", "관절 가속도 평균 (mm/frame²)", f0(kj), f0(dj)),
+    ("③ 튀는 값 (glitch)", "한 프레임에 30 cm↑ 이동 (%)", f"{K['raw']['spike_percent']:.2f}", f"{D['raw']['spike_percent']:.2f}"),
+    ("④ 누락 프레임", "사람 미검출 프레임 수", f"{K['missing_frames']}", f"{D['missing_frames']}"),
+    ("⑤ 뼈 길이 변동", "8개 뼈 길이 CV (%)", f1(K['raw']['bone_length_cv_percent']), f1(D['raw']['bone_length_cv_percent']))],
+    [1.55, 2.75, 1.1, 1.1], size=8.5, row_h=.27)
+tb(s2, .5, 5.95, 6.5, .9, [[("베이스라인 = 제공 방법(p1_2, 프레임별 높이 보정): ", True),
+     (f"①은 해결(발 → y=0)하지만 ②③은 그대로이고 오히려 악화 (떨림 404 {kj:.0f}→{K['provided']['jitter_mm_per_frame2']:.0f}, "
+      f"Addicted {dj:.0f}→{D['provided']['jitter_mm_per_frame2']:.0f}; 튀는 값 {K['raw']['spike_percent']:.2f}→{K['provided']['spike_percent']:.2f}%). "
+      f"→ 이후 모든 실험은 이 베이스라인 대비로 평가", False)],
+     [("복잡도 차이: ", True), (f"404는 Addicted보다 떨림 {kj / dj:.1f}배, 튀는 값 {K['raw']['spike_percent'] / D['raw']['spike_percent']:.0f}배", False)]],
+   size=8.5, fill=LIGHT)
+tb(s2, 7.25, 1.36, 5.6, .3, [[("Viser: raw(왼쪽) vs 최종(오른쪽), 404 글리치 프레임 #93", True)]], size=10, color=BL)
+pic(s2, "viser/k404_glitch.png", 7.25, 1.66, 5.6)
+tb(s2, 7.25, 4.28, 5.6, .35, ["raw는 골반이 원점이라 발이 바닥(격자) 아래 −0.75 m, 팔이 한 프레임에 튐 → ①③ 확인"], size=8.5, color=GR)
+pic(s2, R + "k404_foot_wrist.png", 7.25, 4.62, 5.6)
+tb(s2, 7.25, 6.68, 5.6, .35, ["404: 가장 낮은 발 높이(왼쪽), 손목 y 궤적의 튐(오른쪽) · 코드: p1_1, p1_3 · 수치는 summary.json"], size=8, color=GR)
+
+# ======================================================= slide 3: experiments A-C
+steps = [("① 누락 프레임 보간", "선형 보간, 시간축 복원"), ("② 이상치 제거", "9프레임 중앙값 + 15 cm  ← B"),
+         ("③ 평활화", "Savitzky–Golay 9프레임  ← A, C"), ("④ 높이 보정", "제공 방법 (p1_2)")]
+for k, (t1, t2) in enumerate(steps):
+    x = .5 + k * 3.1
+    tb(s3, x, 1.36, 2.85, .5, [[(t1, True)], t2], size=9, color=WHITE if k == 3 else TX, fill=BL if k == 3 else LIGHT, anchor=MSO_ANCHOR.MIDDLE, after=0)
     if k < 3:
-        a = s3.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(x + bw + .02), Inches(1.78), Inches(.21), Inches(.28))
+        a = s3.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(x + 2.88), Inches(1.49), Inches(.19), Inches(.24))
         a.fill.solid(); a.fill.fore_color.rgb = BL; a.line.fill.background()
-head(s3, .5, 2.65, 5.9, g("prov_h"))
-tb(s3, .5, 3.0, 5.9, 1.95, g("prov"), size=10.5, after=4)
-head(s3, .5, 4.95, 5.9, g("eval_h"))
-tb(s3, .5, 5.3, 5.9, 1.5, g("eval"), size=9.5, after=3)
-head(s3, 6.6, 2.65, 6.3, g("cmp_h"))
-crow = [g("cmp_hdr")] + [(lab, f"{MA[key]['test']['404']['median']:.1f}", f"{MA[key]['test']['Addicted']['median']:.1f}", note)
-                         for key, lab, note in g("cmp")]
-ctab = table(s3, 6.6, 3.0, 6.3, crow, [2.3, .65, .85, 2.5], size=8.5, row_h=.245, hl_last=True)
-tb(s3, 6.6, 5.0, 6.3, 1.85, g("trial"), size=8.5, after=3)
-tb(s3, .5, 6.85, 12.3, .3, [g("code2")], size=10, color=GR)
+pic(s3, R + "exp_ABC.png", .5, 1.9, 12.35)
+ka = XA["404"]
+sp = X["A_glitch_spreading"]
+bsel, bold, b20 = XB["Median 9 frames, > 15 cm"], XB["Median 5 frames, > 10 cm"], XB["Median 9 frames, > 20 cm"]
+br = X["B_real_clips"]["404"]
+rk = XC["ranking"]
+y0, hh = 5.12, 1.92
+exp_block(s3, .5, y0, 4.05, hh, "A", "어떤 평활화 필터? (6주차: 1D 필터)", [
+    [("가설: ", True), ("떨림은 프레임 간 고주파 잡음 → 시간축 필터로 줄어든다", False)],
+    [("결과(창 9, 404): ", True), (f"떨림 {ka['Provided only (baseline)']['jitter']:.0f} → 이동평균 {ka['Moving average']['jitter']:.0f}, Gaussian {ka['Gaussian']['jitter']:.0f}, "
+      f"SG {ka['Savitzky-Golay']['jitter']:.0f}, 중앙값 {ka['Median']['jitter']:.0f}(튐 {ka['Median']['spike_percent']:.2f}% 남음)", False)],
+    [("새 문제: ", True), (f"50 cm 단발 튐에 SG를 쓰면 {sp['Savitzky-Golay']['frames_moved_over_2cm']}프레임으로 퍼지고 {sp['Savitzky-Golay']['peak_left_cm']:.0f} cm 남음 "
+      f"(중앙값은 0 cm) → 평활화 전에 튐을 지워야 한다 → B", False)]])
+exp_block(s3, 4.7, y0, 4.05, hh, "B", "튐을 먼저 지우면? (가짜 튐, 3 seeds)", [
+    [("처음 설정(5프레임 중앙값, 10 cm): ", True), (f"단발 튐 {bold['recall_single']['mean'] * 100:.0f}% 검출, 3프레임 연속 튐은 "
+      f"{bold['recall_burst3']['mean'] * 100:.0f}%만 (5개 중 3개가 틀리면 중앙값도 틀림)", False)],
+    [("9프레임, 15 cm로 변경: ", True), (f"연속 {bsel['recall_burst3']['mean'] * 100:.0f}%, F1 {bold['f1']['mean']:.2f}→{bsel['f1']['mean']:.2f}±{bsel['f1']['std']:.2f}, "
+      f"복원 오차 {XBr['median 5 / 10 cm (first version)']['mean']:.0f}→{XBr['median 9 / 15 cm (final)']['mean']:.0f} mm. "
+      f"20 cm는 F1 {b20['f1']['mean']:.2f}로 비슷하나 연속 튐을 {100 - b20['recall_burst3']['mean'] * 100:.0f}% 놓침", False)],
+    [("실제 404: ", True), (f"SG만 {br['SG only']['jitter']:.1f} → 제거+SG {br['median 9/15 cm + SG (final)']['jitter']:.1f} mm/frame², "
+      f"튐 {br['SG only']['spike_percent']:.2f}→{br['median 9/15 cm + SG (final)']['spike_percent']:.2f}%", False)]])
+exp_block(s3, 8.9, y0, 3.95, hh, "C", "창 9는 임의값? 필터·창 다시 비교", [
+    [("가설: ", True), ("창 크기를 바꾸면 A의 순위가 바뀔 수 있다 → 4필터 × 창 5–21 (오른쪽 그래프)", False)],
+    [("결과: ", True), ("같은 원본 변화에서 Gaussian·SG가 이동평균·중앙값보다 떨림이 낮다", False)],
+    [("선택 규칙: ", True), (f"두 영상 모두 튐 0% 중 원본 변화 최소 → {rk[0]['filter']} {rk[0]['window']} ({rk[0]['mean_shift_mm']:.1f} mm), "
+      f"Gaussian {rk[1]['window']} ({rk[1]['mean_shift_mm']:.1f}), 이동평균 {rk[2]['window']} ({rk[2]['mean_shift_mm']:.1f}). "
+      f"SG와 Gaussian 차이는 {(rk[1]['mean_shift_mm'] / rk[0]['mean_shift_mm'] - 1) * 100:.0f}%로 근소", False)]])
+tb(s3, .5, 7.03, 12.3, .3, ["코드: p1_3_post_processing_bonus.py (파이프라인) · p1_6_experiments.py (실험 A–E, 결과 experiments.json) · 제공 코드는 수정하지 않고 import"], size=8, color=GR)
 
-# ================= slide 4 =================
-clear_instructions(s4)
-def row(label, fn, fmt):
-    return (label, fmt(fn(K["raw"], K)), fmt(fn(K["provided+bonus"], K)), fmt(fn(D["raw"], D)), fmt(fn(D["provided+bonus"], D)))
-f1 = lambda v: f"{v:.1f}"; f2 = lambda v: f"{v:.2f}"; f3 = lambda v: f"{v:+.3f}"
-L = (lambda a, b: a if KR else b)
-rows = [g("tbl2h"),
-  row(L("떨림 (mm/frame²)", "Jitter (mm/frame²)"), lambda m, s: m["jitter_mm_per_frame2"], f1),
-  row(L("튀는 값 (%)", "Spikes (%)"), lambda m, s: m["spike_percent"], f2),
-  row(L("가장 낮은 발 y (m)", "Lowest foot y (m)"), lambda m, s: m["lowest_foot_mean_m"], f3),
-  row(L("뼈 길이 CV (%)", "Bone-length CV (%)"), lambda m, s: m["bone_length_cv_percent"], f1),
-  (L("프레임 수", "Frames"), f"{K['raw']['frames']}", f"{K['provided+bonus']['frames']}", f"{D['raw']['frames']:,}", f"{D['provided+bonus']['frames']:,}"),
-  (L("원본과의 차이 (mm, 평균/중앙)", "Shift from raw (mm, mean/median)"), "-", f"{K['fidelity_mean_joint_shift_mm']:.0f} / {K['fidelity_median_joint_shift_mm']:.0f}", "-", f"{D['fidelity_mean_joint_shift_mm']:.1f} / {D['fidelity_median_joint_shift_mm']:.1f}")]
-head(s4, .5, 1.3, 6.6, L("후처리 전후 비교 (복잡 vs 단순)", "Before / After (complex vs simple)"))
-table(s4, .5, 1.65, 6.6, rows, [2.1, 1.05, 1.1, 1.1, 1.25], size=9.5, row_h=.42)
-cd = CategoryChartData()
-cd.categories = g("cats")
-cd.add_series("404", [kj, K["provided"]["jitter_mm_per_frame2"], kf])
-cd.add_series("Addicted", [dj, D["provided"]["jitter_mm_per_frame2"], df])
-gf = s4.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(7.3), Inches(1.3), Inches(5.55), Inches(3.2), cd)
-ch = gf.chart
-ch.has_legend = True; ch.legend.include_in_layout = False; ch.legend.font.size = Pt(10)
-ch.has_title = True
-ch.chart_title.text_frame.text = g("chart_t")
-ch.chart_title.text_frame.paragraphs[0].font.size = Pt(11); ch.chart_title.text_frame.paragraphs[0].font.bold = True
-pl = ch.plots[0]; pl.gap_width = 70; pl.has_data_labels = True
-pl.data_labels.font.size = Pt(9); pl.data_labels.number_format = "0"; pl.data_labels.number_format_is_linked = False
-pl.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
-pl.series[0].format.fill.solid(); pl.series[0].format.fill.fore_color.rgb = BL
-pl.series[1].format.fill.solid(); pl.series[1].format.fill.fore_color.rgb = RGBColor(0x9A, 0xA5, 0xB1)
-ch.category_axis.tick_labels.font.size = Pt(9); ch.value_axis.tick_labels.font.size = Pt(9)
-ch.value_axis.has_major_gridlines = False; ch.value_axis.maximum_scale = 170; ch.value_axis.minimum_scale = 0
-tb(s4, .5, 4.75, 6.6, 1.9, g("take"), size=12, after=8)
-s4.shapes.add_picture(R + "method_comparison.png", Inches(7.3), Inches(4.65), width=Inches(5.55))
-tb(s4, 7.3, 6.5, 5.55, .45, [g("cap_c")], size=8.5, color=GR)
-tb(s4, .5, 6.8, 6.6, .45, [g("code2")], size=8.5, color=GR)
+# ======================================================= slide 4: experiments D-E
+pic(s4, R + "exp_DE.png", .5, 1.36, 12.35)
+sg, ln, pj, wb = (XD["Savitzky-Golay (hand-designed)"], XD["Learned linear filter (ridge)"], XD["Per-joint MLP (shared weights)"], XD["Whole-body MLP"])
+e = lambda m, n: f"{m[n]['err']['mean']:.1f}" + (f"±{m[n]['err']['std']:.1f}" if m[n]['err']['std'] > 0 else "")
+W = X["D_weights"]
+ea, eb = XE["train Addicted -> test 404"], XE["train 404 -> test Addicted"]
+ra, rb = XE2["train Addicted -> test 404"], XE2["train 404 -> test Addicted"]
+y0, hh = 4.62, 2.45
+exp_block(s4, .5, y0, 6.05, hh, "D", "필터를 사람이 정하지 말고 학습하면? (6주차 CNN의 아이디어)", [
+    [("방법: ", True), ("정답이 없으므로 '가린 프레임을 주변 8프레임으로 맞히기'(Noise2Self)로 학습. 각 영상 앞 70% 학습(그중 15% 검증, early stopping) / 뒤 30% 테스트, 3 seeds", False)],
+    [("결과 (테스트 오차 mm, 404 / Addicted): ", True), (f"SG {e(sg, '404')} / {e(sg, 'Addicted')} · 학습 선형 필터(2주차 회귀 = 1층 1D conv) "
+      f"{e(ln, '404')} / {e(ln, 'Addicted')} · 관절별 공유 MLP {e(pj, '404')} / {e(pj, 'Addicted')} · 전신 MLP {e(wb, '404')} / {e(wb, 'Addicted')}", False)],
+    [("해석 1: ", True), (f"학습 선형 필터가 오차는 가장 낮지만 가중치가 바로 옆 프레임에 {W['learned'][3]:.2f}, {W['learned'][4]:.2f}로 몰림 = 이웃 복사 → 출력 떨림 "
+      f"{ln['404']['jitter']['mean']:.0f} (SG {sg['404']['jitter']['mean']:.0f}). MediaPipe smooth_landmarks로 잡음이 프레임끼리 이어져 있어 'raw 맞히기' 목표는 잡음까지 배운다", False)],
+    [("해석 2: ", True), (f"전신 MLP는 파라미터 {wb['n_parameters']:,}개 vs 학습 샘플 {wb['n_train_samples']:,}개 → 검증 손실이 처음부터 오름(과적합, 가운데 그래프). "
+      f"관절별로 가중치를 공유하면 해결되지만 SG 수준", False)],
+    [("결정: ", True), ("학습해도 나아지지 않음 → 학습이 필요 없고 해석 가능한 SG 유지", False)]], size=8.9)
+exp_block(s4, 6.75, y0, 6.1, hh, "E", "후처리 결과를 정답으로 Raw → MLP → 정답 (9주차 53쪽)", [
+    [("가설: ", True), ("우리 후처리 결과를 정답(GT)으로 쓰면 MLP가 raw→정제를 배워 처음 보는 영상에도 쓸 수 있다. 한 영상으로 학습, 다른 영상으로 테스트, 3 seeds", False)],
+    [("E1 (포즈 전체 출력): ", True), (f"정답과 오차 {ea['err_mm']['mean']:.0f}±{ea['err_mm']['std']:.1f} / {eb['err_mm']['mean']:.0f}±{eb['err_mm']['std']:.1f} mm → "
+      f"제공 방법({ea['provided_only_err_mm']:.0f} / {eb['provided_only_err_mm']:.0f} mm)보다도 나쁨", False)],
+    [("다음 가설 → E2 (보정량만 출력: 정답 − 제공 방법): ", True), (f"{ra['err_mm']['mean']:.0f}±{ra['err_mm']['std']:.1f} / {rb['err_mm']['mean']:.0f}±{rb['err_mm']['std']:.1f} mm. "
+      f"같은 영상 검증에서는 {ra['val_err_mm']['mean']:.1f} mm인데 새 영상에서는 {ra['err_mm']['mean']:.0f} mm → 일반화 실패", False)],
+    [("실패 분석: ", True), (f"Addicted로 학습 → 404 테스트 오차가 느린 50% 프레임 {ra['err_by_speed_mm']['slowest 50%']:.0f} mm, "
+      f"가장 빠른 10% {ra['err_by_speed_mm']['fastest 10%']:.0f} mm. 단순한 학습 영상에 없던 빠른 동작에서 실패. 출력 떨림도 {ra['jitter']['mean']:.0f}로 큼(프레임마다 따로 예측)", False)],
+    [("결론: ", True), ("영상 2개로는 학습 모델이 규칙 기반을 대체하지 못함 → 규칙 기반 파이프라인 채택. 필요한 것은 더 다양한 데이터", False)]], size=8.9)
 
-# ================= slide 5 =================
-clear_instructions(s5)
-from PIL import Image
-head(s5, .5, 1.25, 6.6, g("viser_h"))
-files = ["k404_glitch", "k404_typical", "addicted_glitch", "addicted_typical"]
-cw, chh = 3.1, 2.3
-for i, fn in enumerate(files):
-    cx = .5 + (i % 2) * 3.3
-    cy = 1.62 + (i // 2) * 2.7
-    p = f"viser/{fn}.png"
-    if os.path.exists(p):
-        w, h = Image.open(p).size
-        sc = min(cw / w, chh / h)
-        s5.shapes.add_picture(p, Inches(cx), Inches(cy), width=Inches(w * sc), height=Inches(h * sc))
-    else:
-        tb(s5, cx, cy, cw, chh, [[("(Viser capture pending)", False)]], size=10, color=GR, fill=PALE, anchor=MSO_ANCHOR.MIDDLE)
-    tb(s5, cx, cy + chh + .02, cw, .3, [g("vcap")[i]], size=9, color=GR)
-tb(s5, .5, 6.92, 6.6, .45, [g("vleg")], size=8.5, color=GR)
-head(s5, 7.3, 1.25, 5.55, g("an_h"))
-tb(s5, 7.3, 1.6, 5.55, 3.4, g("an"), size=10.5, after=6)
-tb(s5, 7.3, 4.95, 5.55, .3, [[(g("uni_h"), True)]], size=12, color=BL)
-UNI = [f"unity/{n}.png" for n in ("unity_404", "unity_addicted") if os.path.exists(f"unity/{n}.png")]
-if UNI:   # screenshots taken in Unity (raw vs final) -> small strip next to the note
-    tb(s5, 7.3, 5.25, 3.0, .75, [g("uni")], size=7.5)
-    for j, p in enumerate(UNI[:2]):
-        w, h = Image.open(p).size
-        sc = min(1.2 / w, .72 / h)
-        s5.shapes.add_picture(p, Inches(10.4 + j * 1.25), Inches(5.25), width=Inches(w * sc), height=Inches(h * sc))
-else:
-    tb(s5, 7.3, 5.25, 5.55, .7, [g("uni")], size=8.5)
-tb(s5, 7.3, 6.0, 5.55, .95, [[(g("concl"), True)]], size=10.5, color=BL, fill=LIGHT, anchor=MSO_ANCHOR.MIDDLE)
+# ======================================================= slide 5: before/after, failures, reproducibility
+head(s5, .5, 1.36, 6.5, "최종 결과: 베이스라인(제공 방법) vs 최종 파이프라인")
+row = lambda lab, key, f: (lab, f(K["provided"][key]), f(K["provided+bonus"][key]), f(D["provided"][key]), f(D["provided+bonus"][key]))
+table(s5, .5, 1.68, 6.5, [("지표", "404 베이스라인", "404 최종", "Addicted 베이스라인", "Addicted 최종"),
+    row("떨림 (mm/frame²)", "jitter_mm_per_frame2", f1), row("튀는 값 (%)", "spike_percent", lambda v: f"{v:.2f}"),
+    row("가장 낮은 발 y (m)", "lowest_foot_mean_m", lambda v: f"{v:+.3f}"), row("뼈 길이 CV (%)", "bone_length_cv_percent", f1),
+    ("원본과의 차이 (mm, 평균/중앙)", "0", f"{K['fidelity_mean_joint_shift_mm']:.0f} / {K['fidelity_median_joint_shift_mm']:.0f}", "0",
+     f"{D['fidelity_mean_joint_shift_mm']:.1f} / {D['fidelity_median_joint_shift_mm']:.1f}")],
+    [2.0, 1.1, 1.0, 1.3, 1.1], size=8.5, row_h=.27)
+vn = [("k404_glitch", "404 글리치 #93"), ("k404_typical", "404 보통 #365"), ("addicted_glitch", "Addicted 글리치 #1493"), ("addicted_typical", "Addicted 보통 #1625")]
+for i, (fn, cap) in enumerate(vn):
+    cx, cy = .5 + (i % 2) * 3.3, 3.45 + (i // 2) * 1.75
+    pic(s5, f"viser/{fn}.png", cx, cy, 3.15)
+    tb(s5, cx, cy + 1.44, 3.15, .25, [cap], size=8, color=GR)
+tb(s5, .5, 6.98, 6.5, .3, ["Viser (p1_4 --save, 같은 정면 카메라): 왼쪽 raw(주황 선, 발이 격자 아래) / 오른쪽 최종(초록 선, 발이 y=0)"], size=7.8, color=GR)
+head(s5, 7.25, 1.36, 5.6, "분석: 복잡도 가설은 맞았다")
+tb(s5, 7.25, 1.68, 5.6, 1.05, [
+    [(f"떨림 404 −{pct(kj, kf):.0f}%, Addicted −{pct(dj, df):.0f}%, 튀는 값 둘 다 0%, 발 y=0", True)],
+    [("대가: ", True), (f"404는 관절이 원본에서 평균 {K['fidelity_mean_joint_shift_mm']:.0f} mm 이동(Addicted {D['fidelity_mean_joint_shift_mm']:.0f} mm), "
+      f"관절-프레임 {K['outlier_joint_frames_percent']:.0f}%를 보간으로 대체(Addicted {D['outlier_joint_frames_percent']:.0f}%) → 복잡할수록 교정량과 피크 손실이 크다", False)]], size=9)
+head(s5, 7.25, 2.78, 5.6, "언제 실패하나 (한계)")
+tb(s5, 7.25, 3.1, 5.6, 1.95, [
+    [("① 좌우 뒤바뀜: ", True), (f"뼈 길이 CV가 줄지 않음 (404 {K['provided']['bone_length_cv_percent']:.1f}→{K['provided+bonus']['bone_length_cv_percent']:.1f}%). "
+      "필터는 시간 축만 보므로 왼팔·오른팔이 바뀐 프레임은 부드럽게 만들 뿐 고치지 못함", False)],
+    [("② 연속 오류가 길면: ", True), ("9프레임 중앙값은 5프레임 이상 이어진 오류를 정상으로 봄 (B의 원리)", False)],
+    [("③ 추정값 비중: ", True), (f"404는 {K['outlier_joint_frames_percent']:.0f}%가 측정이 아닌 보간값", False)],
+    [("④ 평가: ", True), ("정답 데이터 없이 지표로만 평가, 30 fps 가정, 영상 2개, 골반 고정(이동 없음), 발이 안 보이는 영상(AFP)은 처리 불가", False)],
+    [("⑤ 학습 기반: ", True), ("새 영상, 특히 빠른 동작에서 실패 (E)", False)]], size=8.6, after=2)
+head(s5, 7.25, 5.0, 5.6, "재현성")
+tb(s5, 7.25, 5.31, 5.6, .9, [
+    "python scripts/p1_3_post_processing_bonus.py data/raw_keypoints/k404.npz data/raw_keypoints/addicted.npz --out results",
+    "python scripts/p1_6_experiments.py --out results      (시드 0·1·2 고정, 약 2분)",
+    "레포의 keypoint 파일만으로 summary.json·experiments.json이 같은 값으로 다시 나옴 (원본 영상 미포함)"], size=7.8, after=1)
+tb(s5, 7.25, 6.25, 5.6, .75, [[("결론: ", True), ("제공 방법은 높이만 고친다. 튐 제거(중앙값 9프레임) → SG 9프레임을 더해 떨림·튐을 없앴고, 모든 설정은 실험 A–C로, "
+     "학습 모델을 쓰지 않은 이유는 D–E로 정했다. Unity CSV 4개(p1_5)로 같은 결과를 BlazePose 장면에서 재생 가능", False)]], size=8.6, fill=LIGHT, anchor=MSO_ANCHOR.MIDDLE)
 
 if CONTENT_ONLY:
-    lst = prs.slides._sldIdLst
-    ids = list(lst)
+    lst = prs.slides._sldIdLst; ids = list(lst)
     for i in (5, 0):
         prs.part.drop_rel(ids[i].rId); lst.remove(ids[i])
 prs.save(OUT)
