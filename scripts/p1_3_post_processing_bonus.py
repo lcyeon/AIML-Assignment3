@@ -80,10 +80,12 @@ def fill_missing_frames(pts, frame_ids):
     return out, full
 
 
-def remove_outliers(seq, kernel=5, thresh=0.10):
-    """Tracking glitches (e.g. left/right limb swaps) make a joint jump >0.5 m in one frame.
+def remove_outliers(seq, kernel=9, thresh=0.15):
+    """Tracking glitches (e.g. left/right limb swaps) make a joint jump >0.5 m, often for several frames.
     Compare each joint with its temporal median (kernel frames); if it is farther than `thresh` metres,
-    treat it as an outlier and re-create it by linear interpolation over time."""
+    treat it as an outlier and re-create it by linear interpolation over time.
+    kernel 9 / 15 cm chosen in p1_6_method_comparison.py (synthetic spikes): a 5-frame median (first version,
+    10 cm) caught single-frame spikes but only 4% of 3-frame bursts, because 3 of 5 frames are wrong."""
     from scipy.signal import medfilt
     out = seq.copy()
     med = np.stack([[medfilt(seq[:, j, c], kernel) for c in range(3)] for j in range(33)], axis=0)   # (33,3,T)
