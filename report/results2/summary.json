@@ -26,13 +26,13 @@
     },
     "provided+bonus": {
       "frames": 731,
-      "jitter_mm_per_frame2": 23.34,
-      "spike_percent": 0.01,
-      "bone_length_cv_percent": 18.53,
+      "jitter_mm_per_frame2": 19.84,
+      "spike_percent": 0.0,
+      "bone_length_cv_percent": 19.15,
       "lowest_foot_mean_m": 0.0,
       "lowest_foot_std_m": 0.0,
       "pelvis_height_mean_m": 0.752,
-      "pelvis_height_std_m": 0.043
+      "pelvis_height_std_m": 0.042
     },
     "ablation": {
       "raw": {
@@ -57,9 +57,9 @@
       },
       "+outlier removal": {
         "frames": 731,
-        "jitter_mm_per_frame2": 63.73,
-        "spike_percent": 1.3,
-        "bone_length_cv_percent": 18.18,
+        "jitter_mm_per_frame2": 58.2,
+        "spike_percent": 0.59,
+        "bone_length_cv_percent": 19.4,
         "lowest_foot_mean_m": -0.75,
         "lowest_foot_std_m": 0.044,
         "pelvis_height_mean_m": 0.003,
@@ -67,28 +67,28 @@
       },
       "+smoothing": {
         "frames": 731,
-        "jitter_mm_per_frame2": 21.86,
-        "spike_percent": 0.01,
-        "bone_length_cv_percent": 18.47,
+        "jitter_mm_per_frame2": 18.61,
+        "spike_percent": 0.0,
+        "bone_length_cv_percent": 19.09,
         "lowest_foot_mean_m": -0.749,
-        "lowest_foot_std_m": 0.044,
+        "lowest_foot_std_m": 0.042,
         "pelvis_height_mean_m": 0.003,
         "pelvis_height_std_m": 0.001
       },
       "+height (provided)": {
         "frames": 731,
-        "jitter_mm_per_frame2": 23.34,
-        "spike_percent": 0.01,
-        "bone_length_cv_percent": 18.53,
+        "jitter_mm_per_frame2": 19.84,
+        "spike_percent": 0.0,
+        "bone_length_cv_percent": 19.15,
         "lowest_foot_mean_m": 0.0,
         "lowest_foot_std_m": 0.0,
         "pelvis_height_mean_m": 0.752,
-        "pelvis_height_std_m": 0.043
+        "pelvis_height_std_m": 0.042
       }
     },
-    "outlier_joint_frames_percent": 10.84,
-    "fidelity_mean_joint_shift_mm": 58.4,
-    "fidelity_median_joint_shift_mm": 25.2
+    "outlier_joint_frames_percent": 13.02,
+    "fidelity_mean_joint_shift_mm": 64.8,
+    "fidelity_median_joint_shift_mm": 25.9
   },
   "addicted": {
     "detected_frames": 3250,
@@ -117,9 +117,9 @@
     },
     "provided+bonus": {
       "frames": 3250,
-      "jitter_mm_per_frame2": 7.37,
+      "jitter_mm_per_frame2": 7.18,
       "spike_percent": 0.0,
-      "bone_length_cv_percent": 13.59,
+      "bone_length_cv_percent": 13.52,
       "lowest_foot_mean_m": 0.0,
       "lowest_foot_std_m": 0.0,
       "pelvis_height_mean_m": 0.801,
@@ -148,9 +148,9 @@
       },
       "+outlier removal": {
         "frames": 3250,
-        "jitter_mm_per_frame2": 23.67,
-        "spike_percent": 0.16,
-        "bone_length_cv_percent": 13.43,
+        "jitter_mm_per_frame2": 23.74,
+        "spike_percent": 0.11,
+        "bone_length_cv_percent": 13.47,
         "lowest_foot_mean_m": -0.798,
         "lowest_foot_std_m": 0.044,
         "pelvis_height_mean_m": 0.002,
@@ -158,9 +158,9 @@
       },
       "+smoothing": {
         "frames": 3250,
-        "jitter_mm_per_frame2": 7.15,
+        "jitter_mm_per_frame2": 6.96,
         "spike_percent": 0.0,
-        "bone_length_cv_percent": 13.59,
+        "bone_length_cv_percent": 13.52,
         "lowest_foot_mean_m": -0.798,
         "lowest_foot_std_m": 0.043,
         "pelvis_height_mean_m": 0.002,
@@ -168,17 +168,17 @@
       },
       "+height (provided)": {
         "frames": 3250,
-        "jitter_mm_per_frame2": 7.37,
+        "jitter_mm_per_frame2": 7.18,
         "spike_percent": 0.0,
-        "bone_length_cv_percent": 13.59,
+        "bone_length_cv_percent": 13.52,
         "lowest_foot_mean_m": 0.0,
         "lowest_foot_std_m": 0.0,
         "pelvis_height_mean_m": 0.801,
         "pelvis_height_std_m": 0.044
       }
     },
-    "outlier_joint_frames_percent": 1.02,
-    "fidelity_mean_joint_shift_mm": 12.7,
+    "outlier_joint_frames_percent": 1.09,
+    "fidelity_mean_joint_shift_mm": 13.2,
     "fidelity_median_joint_shift_mm": 5.4
   }
 }
