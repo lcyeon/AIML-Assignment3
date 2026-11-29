@@ -4,7 +4,7 @@ Assignment 3 - 3D Motion Data Post-Processing
 raw BlazePose world landmarks (p1_create_raw_keypoints.py)
     -> problem identification (metrics)
     -> provided post-processing (height correction, p1_2_post_processing.py)
-    -> bonus post-processing (gap interpolation + Savitzky-Golay smoothing)
+    -> bonus post-processing (gap interpolation + outlier removal + Gaussian smoothing)
     -> before / after comparison (table + figures)
 
 usage:  python p1_3_post_processing_bonus.py <raw_keypoints.npz> [more.npz ...] [--out OUT_DIR] [--fps 30]
@@ -18,7 +18,6 @@ import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from scipy.signal import savgol_filter
 
 # ----------------------------------------------------------------------------
 # BlazePose landmark ids
@@ -84,8 +83,9 @@ def remove_outliers(seq, kernel=9, thresh=0.15):
     """Tracking glitches (e.g. left/right limb swaps) make a joint jump >0.5 m, often for several frames.
     Compare each joint with its temporal median (kernel frames); if it is farther than `thresh` metres,
     treat it as an outlier and re-create it by linear interpolation over time.
-    kernel 9 / 15 cm chosen in p1_6_method_comparison.py (synthetic spikes): a 5-frame median (first version,
-    10 cm) caught single-frame spikes but only 4% of 3-frame bursts, because 3 of 5 frames are wrong."""
+    median = the middle value of the 9 sorted frames, so a few wrong frames do not move it.
+    kernel 9 / 15 cm chosen in p1_6_experiments.py (experiment B, synthetic glitches): a 5-frame median (first version)
+    misses 3-frame glitches, because 3 of the 5 frames are wrong and the median itself becomes wrong."""
     from scipy.signal import medfilt
     out = seq.copy()
     med = np.stack([[medfilt(seq[:, j, c], kernel) for c in range(3)] for j in range(33)], axis=0)   # (33,3,T)
@@ -99,16 +99,32 @@ def remove_outliers(seq, kernel=9, thresh=0.15):
     return out, float(bad.mean())
 
 
-def smooth_savgol(seq, window=9, poly=3):
-    """Savitzky-Golay low-pass filter on every coordinate (window=9 frames = 0.3 s at 30 fps)."""
-    return savgol_filter(seq, window_length=window, polyorder=poly, axis=0, mode="interp")
+def gaussian_kernel(size):
+    """1D Gaussian kernel over time (like the 3x3 filters of week 6, but 1D): weight exp(-k^2 / 2 sigma^2), sum = 1.
+    sigma = (size - 1) / 4, so the kernel covers +-2 sigma. size 7 -> sigma 1.5 frames."""
+    k = np.arange(size) - size // 2
+    sigma = (size - 1) / 4
+    w = np.exp(-k ** 2 / (2 * sigma ** 2))
+    return w / w.sum()
 
 
-def full_pipeline(pts, frame_ids, window=9, poly=3):
-    """interpolate gaps -> remove outliers -> smooth -> height correction (provided). Returns every stage."""
+def smooth_kernel(seq, kernel):
+    """slide the kernel along time: out[t] = sum_k w[k] * seq[t + k]  (edges: repeat the first / last frame)"""
+    r = len(kernel) // 2
+    pad = np.concatenate([np.repeat(seq[:1], r, axis=0), seq, np.repeat(seq[-1:], r, axis=0)], axis=0)
+    return sum(w * pad[i:i + len(seq)] for i, w in enumerate(kernel))
+
+
+def smooth_gaussian(seq, size=7):
+    """size 7 frames (0.23 s at 30 fps) chosen in p1_6_experiments.py (experiment C)"""
+    return smooth_kernel(seq, gaussian_kernel(size))
+
+
+def full_pipeline(pts, frame_ids, size=7):
+    """interpolate gaps -> remove outliers -> Gaussian smoothing -> height correction (provided). Returns every stage."""
     filled, _ = fill_missing_frames(pts, frame_ids)
     cleaned, outlier_ratio = remove_outliers(filled)
-    smooth = smooth_savgol(cleaned, window, poly)
+    smooth = smooth_gaussian(cleaned, size)
     corrected = create_height_corrected_target(smooth)
     return {"filled": filled, "cleaned": cleaned, "smooth": smooth, "corrected": corrected,
             "outlier_ratio": outlier_ratio}
@@ -210,7 +226,7 @@ def make_figures(name, raw, st, vis, frame_ids, out_dir, fps):
     z0 = int(np.argmax(np.convolve(spikes, np.ones(w), mode="valid")))
     z1 = min(z0 + w, len(filled))
     ax[1].plot(t_full[z0:z1], filled[z0:z1, j, 1], color=gray, lw=1, label="raw (interpolated)")
-    ax[1].plot(t_full[z0:z1], smooth[z0:z1, j, 1], color=blue, lw=1.6, label="outlier removal + Savitzky-Golay")
+    ax[1].plot(t_full[z0:z1], smooth[z0:z1, j, 1], color=blue, lw=1.6, label="outlier removal + Gaussian")
     ax[1].set_xlabel("time (s)")
     ax[1].set_ylabel("right wrist y (m)")
     ax[1].set_title("Glitch / jitter reduction")

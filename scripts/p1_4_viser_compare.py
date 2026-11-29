@@ -3,7 +3,7 @@ Assignment 3 - Visualization with Viser (uses the provided utils/viser_test.py u
 
 Shows RAW (left, orange) and POST-PROCESSED (right, green) skeletons side by side.
   RAW        : interpolated raw BlazePose world landmarks (pelvis = origin -> feet under the grid)
-  PROCESSED  : interpolation + outlier removal + Savitzky-Golay + height correction (feet on the grid)
+  PROCESSED  : interpolation + outlier removal + Gaussian smoothing + height correction (feet on the grid)
 
 usage
   python scripts/p1_4_viser_compare.py data/raw_keypoints/<video>.npz              # play the whole clip
