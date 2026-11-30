@@ -126,10 +126,12 @@ table(s2, .5, 3.94, 6.5, [("raw 문제", "측정 방법", "404", "Addicted"),
     ("④ 누락 프레임", "사람 미검출 프레임 수", f"{K['missing_frames']}", f"{D['missing_frames']}"),
     ("⑤ 뼈 길이 변동", "8개 뼈 길이 CV (%)", f1(K['raw']['bone_length_cv_percent']), f1(D['raw']['bone_length_cv_percent']))],
     [1.55, 2.75, 1.1, 1.1], size=8.5, row_h=.29)
-tb(s2, .5, 5.8, 6.5, 1.0, [[("베이스라인 = 제공 방법(p1_2 원본, 프레임별 높이 보정): ", True),
+tb(s2, .5, 5.72, 6.5, 1.25, [[("베이스라인 = 제공 방법(p1_2 원본, 프레임별 높이 보정): ", True),
      (f"①은 해결(발 → y=0)하지만 ②③은 그대로이고 오히려 악화 (떨림 404 {kj:.0f}→{K['provided']['jitter_mm_per_frame2']:.0f}, "
       f"Addicted {dj:.0f}→{D['provided']['jitter_mm_per_frame2']:.0f}; 튀는 값 {K['raw']['spike_percent']:.2f}→{K['provided']['spike_percent']:.2f}%). "
       f"→ 이후 모든 실험은 이 베이스라인 대비로 평가", False)],
+     [("왜 베이스라인 대비? ", True), ("과제가 '제공 방법 적용 → 추가 방법으로 개선'이므로, 제공 방법만 썼을 때와 비교해야 개선이 내가 추가한 보간·튐 제거·평활화 덕분인지 알 수 있음. "
+      "raw와 비교하면 높이 보정 효과(교수님 방법)까지 섞여 내 기여가 부풀려짐", False)],
      [("복잡도 차이: ", True), (f"404는 Addicted보다 떨림 {kj / dj:.1f}배, 튀는 값 {K['raw']['spike_percent'] / D['raw']['spike_percent']:.0f}배", False)]],
    size=8.5, fill=LIGHT)
 tb(s2, 7.25, 1.36, 5.6, .3, [[("Viser: raw(왼쪽) vs 최종(오른쪽), 404 글리치 프레임 #93", True)]], size=10, color=BL)
