@@ -1,21 +1,3 @@
-"""
-Assignment 3 - Experiments A-E: every post-processing choice is decided by an experiment.
-
-Baseline = the provided method (p1_2: per-frame height correction only).
-
-  A  Which smoothing filter?   1D kernels over time (week 6 filters): moving average, Gaussian, median. Same size (9).
-  B  Remove glitches first?    A showed that smoothing spreads a glitch over its neighbours. We add fake glitches
-                               (known answer) to the Addicted clip and compare detectors. 3 seeds.
-  C  Which kernel size?        sizes 3-21 for each filter: less jitter vs. less change of the original motion.
-  D  Learn the filter?         week 6: CNNs learn their filter values from data. There is no ground truth, so we make a
-                               regression problem from the data itself: hide frame t, predict it from the 6 frames around it.
-                               Linear regression (week 2) vs MLP (weeks 4-5) vs MLP with shared weights (week 6 weight sharing).
-  E  Raw -> MLP -> target      week 9 (p.53): our post-processed data is the target (label). Train on one clip, test on the
-                               other (unseen) clip. 3 seeds.
-
-usage:  python scripts/p1_6_experiments.py [--out results]
-out:    experiments.json, exp_ABC.png, exp_B.png, exp_DE.png
-"""
 import os
 import sys
 import json
