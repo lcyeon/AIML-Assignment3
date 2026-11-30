@@ -22,8 +22,8 @@ raw 데이터의 문제를 지표로 확인한 뒤 **제공된 높이 보정 + �
 | `scripts/p1_6_experiments.py` | 실험 A–E: 필터 종류, 튐 제거, 커널 크기, 필터 학습(선형 회귀·MLP), Raw → MLP → 정답 |
 | `data/raw_keypoints/k404.npz`, `addicted.npz` | 추출된 raw keypoints (p1_1 결과 파일 이름만 짧게 바꿈) |
 | `report/results2/` | 지표(`summary.json`), 실험 A–E(`experiments.json`, `exp_ABC.png`, `exp_B.png`, `exp_DE.png`), 그림, 최종 CSV |
-| `report/results/summary.json` | 영상 선정 단계에서 본 후보 영상(AFP, ILLIT) 지표 |
 | `report/viser/` | Viser 캡처 4장 |
+| `report/unity/`, `unity/A3UnityCapture.cs` | Unity 캡처(raw vs final)와 캡처용 에디터 스크립트 |
 | `report/build_pptx.py`, `report/out_ko_full.pptx`, `out_ko_4.pptx` | 발표 슬라이드 생성 코드와 결과 (표지 포함 6장 / 내용 4장). 슬라이드의 모든 숫자는 JSON에서 읽음 |
 
 ## 실행
@@ -66,7 +66,7 @@ cd report && python build_pptx.py full out_ko_full.pptx
 | `gaussian_kernel`, `smooth_kernel`, `smooth_gaussian` (추가) | 없음 | Gaussian 커널 7프레임으로 평활화 | 원본은 떨림을 줄이지 못함 (실험 A, C) |
 | `create_refined_target` (추가) | 없음 | ① → ② → ③ → ④ 원본 높이 보정 순서로 실행 | 발 높이도 떨리므로 먼저 정리한 뒤 바닥을 정해야 안정적 |
 | `main` 2단계 | `create_height_corrected_target(raw_seq)` | `create_refined_target(...)`, 원본 결과는 `_target_provided.npy`로 따로 저장 | 수정본을 정답(target)으로 쓰고 원본과 비교 |
-| `main` 시각화 | ILLIT 파일 경로를 직접 적어 raw만 재생 | `--viser` 옵션으로 raw vs 수정본 나란히 재생 | 레포에 없는 파일 경로라 실행 오류 |
+| `main` 시각화 | 특정 파일 경로를 직접 적어 raw만 재생 | `--viser` 옵션으로 raw vs 수정본 나란히 재생 | 레포에 없는 파일 경로라 실행 오류 |
 
 `load_raw_keypoints`, `create_height_corrected_target`, `export_unity_csv`는 원본 그대로입니다.
 
@@ -115,6 +115,12 @@ cd report && python build_pptx.py full out_ko_full.pptx
 
 ## Unity (Bonus)
 
-`p1_5_export_unity_csv.py`로 만든 CSV를 Unity 프로젝트의 `Assets/Data/A3_csv`에 넣고, BlazePose 장면의
-BlazeDataExtraction Inspector에서 *Load CSV File Directory → index 0..3 → Import CSV → reset & play animation* 순서로 재생합니다.
-제공된 Unity 로더가 불러올 때 ±2프레임 이동평균을 한 번 더 적용하므로, Unity에서 보이는 raw도 약간 평활화되어 있습니다.
+1. `python scripts/p1_5_export_unity_csv.py --out <UnityProject>/Assets/Data/A3_csv` → CSV 4개 (404·Addicted × raw·final)
+2. 수동 재생: BlazePose 장면의 BlazeDataExtraction Inspector에서 *Load CSV File Directory → index 0..3 → Import CSV → reset & play animation*
+3. 자동 캡처: `unity/A3UnityCapture.cs`를 Unity 프로젝트의 `Assets/Editor/`에 넣고 메뉴 **A3 → Capture in Play Mode**.
+   제공된 재생 코드(BlazeDataExtraction의 FixedUpdate → Feed)를 그대로 쓰고, Viser와 같은 프레임(404 #93·#365, Addicted #1493·#1625)을 Main Camera로 저장합니다.
+   제공된 Unity 스크립트는 수정하지 않았습니다.
+4. 결과: `report/unity/unity_404.png`, `unity_addicted.png` (왼쪽 raw / 오른쪽 final).
+   raw는 골반이 원점이라 캐릭터가 바닥 아래로 꺼지고, final은 바닥 위에서 동작합니다.
+
+제공된 Unity 로더는 CSV를 불러올 때 ±2프레임 이동평균을 한 번 더 적용하므로, Unity에서 보이는 raw도 약간 평활화되어 있습니다.

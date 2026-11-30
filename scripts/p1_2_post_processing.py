@@ -237,7 +237,7 @@ def main():
     print("\nDone processing all keypoint files.")
 
     # IF you want to visualize the output
-    # [수정] 원본은 특정 파일(ILLIT) 경로를 직접 적어 raw만 재생했다.
+    # [수정] 원본은 특정 파일 경로를 직접 적어 raw만 재생했다.
     #        수정: --viser 옵션을 주면 마지막으로 처리한 영상의 raw(왼쪽)와 수정 결과(오른쪽)를 나란히 재생
     if "--viser" in sys.argv:
         vis = PoseViser(fps=30)

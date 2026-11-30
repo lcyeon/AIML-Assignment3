@@ -2,7 +2,7 @@
 Build the Assignment 3 slides (Korean) from the template and the experiment results.
   python build_pptx.py full    out_ko_full.pptx     # cover + 4 content slides + thank-you
   python build_pptx.py content out_ko_4.pptx        # exactly 4 content slides
-Reads: results2/summary.json (p1_3), results2/experiments.json + exp_*.png (p1_6), results/summary.json (candidate videos),
+Reads: results2/summary.json (p1_3), results2/experiments.json + exp_*.png (p1_6),
        viser/*.png (p1_4 --save), tpl/t.pptx
 Every number on the slides is read from these files (nothing typed by hand).
 """
@@ -19,9 +19,7 @@ OUT = sys.argv[2]
 R = "results2/"
 S = json.load(open(R + "summary.json"))
 X = json.load(open(R + "experiments.json"))
-S0 = json.load(open("results/summary.json"))
 K, D = S["k404"], S["addicted"]
-I, A = S0["illit"], S0["afp"]
 XA, XB, XC, XD, XE, XE2 = (X["A_filter_type"], X["B_detectors"], X["C_selection"], X["D_learned_filters"],
                            X["E1_whole_pose"], X["E2_correction_only"])
 BL, TX, GR = RGBColor(0, 0x6C, 0xB8), RGBColor(0x26, 0x2B, 0x33), RGBColor(0x66, 0x6B, 0x73)
@@ -108,24 +106,23 @@ kf, df = K["provided+bonus"]["jitter_mm_per_frame2"], D["provided+bonus"]["jitte
 
 # ======================================================= slide 2: dataset + problem + baseline
 head(s2, .5, 1.36, 6.5, "01  데이터셋: 왜 이 두 영상인가")
-table(s2, .5, 1.68, 6.5, [("시도한 영상", "관찰", "결정"),
-    ("① AFP 뉴스", f"발 visibility {A['foot_visibility_mean']:.2f}, 프레임 {A['missing_frames'] / 2443 * 100:.0f}% 누락 → 발 기준 높이 보정 불가", "제외"),
-    ("② ILLIT 튜토리얼", "수업 실습 영상 → 과제는 다른 영상으로 하라는 안내", "제외"),
-    ("③ 404 (KiiiKiii)", f"빠르고 복잡한 안무 · {K['detected_frames']}프레임 · 발 vis. {K['foot_visibility_mean']:.2f}", "복잡"),
-    ("④ Addicted (JISOO)", f"느리고 단순한 안무 · {D['detected_frames']:,}프레임 · 발 vis. {D['foot_visibility_mean']:.2f}", "단순")],
-    [1.35, 4.25, .9], size=8.5, row_h=.29)
-tb(s2, .5, 3.16, 6.5, .72, [[("설계 이유: ", True), ("③④는 둘 다 0.7배속 거울모드 튜토리얼(같은 촬영 조건) → 안무 복잡도만 다름. "
+table(s2, .5, 1.68, 6.5, [("영상", "특징", "역할"),
+    ("404 (KiiiKiii)", f"빠르고 복잡한 안무 · {K['detected_frames']}프레임 · 발 visibility {K['foot_visibility_mean']:.2f}", "복잡"),
+    ("Addicted (JISOO)", f"느리고 단순한 안무 · {D['detected_frames']:,}프레임 · 발 visibility {D['foot_visibility_mean']:.2f}", "단순")],
+    [1.5, 4.1, .9], size=8.5, row_h=.3)
+tb(s2, .5, 2.65, 6.5, .9, [[("설계 이유: ", True), ("두 영상 모두 0.7배속 거울모드 튜토리얼(같은 촬영 조건) → 안무 복잡도만 다름. "
      "가설 \"동작이 빠르고 복잡할수록 raw 오류가 크고, 같은 후처리의 대가도 크다\"를 검증하기 위한 짝. "
+     "발이 잘 보이는 영상(visibility 0.8 이상)이라 발 기준 높이 보정을 쓸 수 있음. "
      "추출: 제공 코드 p1_create_raw_keypoints.py (BlazePose world landmark, 골반 원점, 30 fps)", False)]], size=8.5)
-head(s2, .5, 3.92, 6.5, "02  문제 식별 (Viser로 관찰 → 지표로 측정)")
-table(s2, .5, 4.24, 6.5, [("raw 문제", "측정 방법", "404", "Addicted"),
+head(s2, .5, 3.6, 6.5, "02  문제 식별 (Viser로 관찰 → 지표로 측정)")
+table(s2, .5, 3.94, 6.5, [("raw 문제", "측정 방법", "404", "Addicted"),
     ("① 바닥 기준 없음", "가장 낮은 발 y 평균 (m)", f"{K['raw']['lowest_foot_mean_m']:.2f}", f"{D['raw']['lowest_foot_mean_m']:.2f}"),
     ("② 떨림 (jitter)", "관절 가속도 평균 (mm/frame²)", f0(kj), f0(dj)),
     ("③ 튀는 값 (glitch)", "한 프레임에 30 cm↑ 이동 (%)", f"{K['raw']['spike_percent']:.2f}", f"{D['raw']['spike_percent']:.2f}"),
     ("④ 누락 프레임", "사람 미검출 프레임 수", f"{K['missing_frames']}", f"{D['missing_frames']}"),
     ("⑤ 뼈 길이 변동", "8개 뼈 길이 CV (%)", f1(K['raw']['bone_length_cv_percent']), f1(D['raw']['bone_length_cv_percent']))],
-    [1.55, 2.75, 1.1, 1.1], size=8.5, row_h=.27)
-tb(s2, .5, 5.95, 6.5, .9, [[("베이스라인 = 제공 방법(p1_2, 프레임별 높이 보정): ", True),
+    [1.55, 2.75, 1.1, 1.1], size=8.5, row_h=.29)
+tb(s2, .5, 5.8, 6.5, 1.0, [[("베이스라인 = 제공 방법(p1_2 원본, 프레임별 높이 보정): ", True),
      (f"①은 해결(발 → y=0)하지만 ②③은 그대로이고 오히려 악화 (떨림 404 {kj:.0f}→{K['provided']['jitter_mm_per_frame2']:.0f}, "
       f"Addicted {dj:.0f}→{D['provided']['jitter_mm_per_frame2']:.0f}; 튀는 값 {K['raw']['spike_percent']:.2f}→{K['provided']['spike_percent']:.2f}%). "
       f"→ 이후 모든 실험은 이 베이스라인 대비로 평가", False)],
@@ -208,12 +205,15 @@ table(s5, .5, 1.68, 6.5, [("지표", "404 베이스라인", "404 최종", "Addic
     ("원본과의 차이 (mm, 평균/중앙)", "0", f"{K['fidelity_mean_joint_shift_mm']:.0f} / {K['fidelity_median_joint_shift_mm']:.0f}", "0",
      f"{D['fidelity_mean_joint_shift_mm']:.1f} / {D['fidelity_median_joint_shift_mm']:.1f}")],
     [2.0, 1.1, 1.0, 1.3, 1.1], size=8.5, row_h=.27)
-vn = [("k404_glitch", "404 글리치 #93"), ("k404_typical", "404 보통 #365"), ("addicted_glitch", "Addicted 글리치 #1493"), ("addicted_typical", "Addicted 보통 #1625")]
+vn = [("viser/k404_glitch.png", "Viser 404 글리치 #93 (왼쪽 raw / 오른쪽 최종)"), ("viser/addicted_glitch.png", "Viser Addicted 글리치 #1493"),
+      ("unity/unity_404.png", "Unity 404 #93 (raw / final)"), ("unity/unity_addicted.png", "Unity Addicted #1493 (raw / final)")]
 for i, (fn, cap) in enumerate(vn):
-    cx, cy = .5 + (i % 2) * 3.3, 3.45 + (i // 2) * 1.75
-    pic(s5, f"viser/{fn}.png", cx, cy, 3.15)
-    tb(s5, cx, cy + 1.44, 3.15, .25, [cap], size=8, color=GR)
-tb(s5, .5, 6.98, 6.5, .3, ["Viser (p1_4 --save, 같은 정면 카메라): 왼쪽 raw(주황 선, 발이 격자 아래) / 오른쪽 최종(초록 선, 발이 y=0)"], size=7.8, color=GR)
+    cx = .5 + (i % 2) * 3.3
+    if i < 2:
+        cy = 3.45; pic(s5, fn, cx, cy, 3.15); tb(s5, cx, cy + 1.44, 3.15, .25, [cap], size=8, color=GR)
+    else:
+        cy = 5.2; w = 1.5 * 886 / 475; pic(s5, fn, cx + (3.15 - w) / 2, cy, w); tb(s5, cx, cy + 1.5, 3.15, .25, [cap], size=8, color=GR)
+tb(s5, .5, 6.98, 6.5, .3, ["Unity(Bonus): 제공 BlazePose 장면에서 Play 모드로 CSV 재생 → raw는 캐릭터가 바닥 아래로 꺼지고, 최종은 바닥 위에서 동작. 로더가 ±2프레임 평균을 한 번 더 적용"], size=7.5, color=GR)
 head(s5, 7.25, 1.36, 5.6, "분석: 복잡도 가설은 맞았다")
 tb(s5, 7.25, 1.68, 5.6, 1.05, [
     [(f"떨림 404 −{pct(kj, kf):.0f}%, Addicted −{pct(dj, df):.0f}%, 튀는 값 둘 다 0%, 발 y=0", True)],
@@ -225,7 +225,7 @@ tb(s5, 7.25, 3.1, 5.6, 1.95, [
       "필터는 시간 축만 보므로 왼팔·오른팔이 바뀐 프레임은 부드럽게 만들 뿐 고치지 못함", False)],
     [("② 연속 오류가 길면: ", True), ("9프레임 중앙값은 5프레임 이상 이어진 오류를 정상으로 봄 (B와 같은 원리)", False)],
     [("③ 추정값 비중: ", True), (f"404는 {K['outlier_joint_frames_percent']:.0f}%가 측정이 아닌 보간값", False)],
-    [("④ 평가: ", True), ("정답 데이터 없이 지표로만 평가, 30 fps 가정, 영상 2개, 골반 고정(이동 없음), 발이 안 보이는 영상(AFP)은 처리 불가", False)],
+    [("④ 평가: ", True), ("정답 데이터 없이 지표로만 평가, 30 fps 가정, 영상 2개, 골반 고정(이동 없음), 발이 가려진 영상은 높이 보정 불가", False)],
     [("⑤ 학습 기반: ", True), ("새 영상, 특히 빠른 동작에서 실패 (E)", False)]], size=8.6, after=2)
 head(s5, 7.25, 5.0, 5.6, "재현성")
 tb(s5, 7.25, 5.31, 5.6, .9, [
