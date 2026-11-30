@@ -4,8 +4,8 @@ MediaPipe BlazePose로 춤 영상 2개(복잡한 안무 **404**, 단순한 안�
 raw 데이터의 문제를 지표로 확인한 뒤 **제공된 높이 보정 + 추가(Bonus) 후처리**로 개선한 과정입니다.
 두 영상 모두 0.7배속 거울모드 튜토리얼이라 촬영 조건은 같고 안무 복잡도만 다릅니다.
 
-> 과제 ("Modify p1_2_post_processing.py")대로 **`scripts/p1_2_post_processing.py`를 수정**했습니다. 바뀐 곳마다 주석을 달았고,
-> 원본은 `scripts/p1_2_post_processing_original.py`로 보존했습니다. `p1_create_raw_keypoints.py`와 `utils/viser_test.py`는 수정하지 않았습니다.
+> 과제 ("Modify p1_2_post_processing.py")대로 **`scripts/p1_2_post_processing.py`를 수정**했습니다. 바뀐 곳마다 주석을 달았습니다.
+`p1_create_raw_keypoints.py`와 `utils/viser_test.py`는 수정하지 않았습니다.
 
 ## 폴더 구성
 
