@@ -90,6 +90,7 @@ for sh in cover.shapes:
     if sh.has_text_frame and sh.text_frame.text.strip() == "Assignment 02":
         sh.text_frame.paragraphs[0].runs[0].text = "Assignment 03"
         for r in sh.text_frame.paragraphs[0].runs[1:]: r.text = ""
+nm = tb(cover, .74, 4.45, 3.0, .42, [[("20242237  이채영", True)]], size=16, color=WHITE, fill=BL, anchor=MSO_ANCHOR.MIDDLE)
 for s in (s2, s3, s4, s5):
     for sh in list(s.shapes):
         if sh.name in ("TextBox 33", "TextBox 2", "TextBox 3"):
