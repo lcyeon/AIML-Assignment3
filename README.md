@@ -120,7 +120,8 @@ cd report && python build_pptx.py full out_ko_full.pptx
 3. 자동 캡처: `unity/A3UnityCapture.cs`를 Unity 프로젝트의 `Assets/Editor/`에 넣고 메뉴 **A3 → Capture in Play Mode**.
    제공된 재생 코드(BlazeDataExtraction의 FixedUpdate → Feed)를 그대로 쓰고, Viser와 같은 프레임(404 #93·#365, Addicted #1493·#1625)을 Main Camera로 저장합니다.
    제공된 Unity 스크립트는 수정하지 않았습니다.
-4. 결과: `report/unity/unity_404.png`, `unity_addicted.png` (왼쪽 raw / 오른쪽 final).
+   메뉴 **A3 → Capture 10 s video frames**는 404 프레임 2–301, Addicted 1400–1699(각 10초, 300프레임)를 한 장씩 저장합니다.
+4. 결과: `report/unity/unity_404.mp4`, `unity_addicted.mp4` (10초 영상, 왼쪽 raw / 오른쪽 final, 슬라이드 5에 삽입)와 사진 `unity_404.png`, `unity_addicted.png`.
    raw는 골반이 원점이라 캐릭터가 바닥 아래로 꺼지고, final은 바닥 위에서 동작합니다.
 
 제공된 Unity 로더는 CSV를 불러올 때 ±2프레임 이동평균을 한 번 더 적용하므로, Unity에서 보이는 raw도 약간 평활화되어 있습니다.
