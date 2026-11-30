@@ -1,5 +1,3 @@
-# scripts/download_and_extract.py
-
 import os
 import sys
 import cv2
