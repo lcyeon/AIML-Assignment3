@@ -25,7 +25,6 @@ raw 데이터의 문제를 지표로 확인한 뒤 **제공된 높이 보정 + �
 | `report/viser/` | Viser 캡처 4장 |
 | `scripts/p1_7_skeleton_video.py`, `report/skeleton_*.mp4` | 노래 하이라이트 구간 스켈레톤 비교 영상(원본 / 교수님 방법 / 내 방법, 추가 평활화 없음) |
 | `report/unity/`, `unity/A3UnityCapture.cs` | Unity 캡처(raw vs final)와 캡처용 에디터 스크립트 |
-| `report/build_pptx.py`, `report/out_ko_full.pptx`, `out_ko_4.pptx` | 발표 슬라이드 생성 코드와 결과 (표지 포함 6장 / 내용 4장). 슬라이드의 모든 숫자는 JSON에서 읽음 |
 
 ## 실행
 
@@ -53,8 +52,6 @@ python scripts/p1_6_experiments.py --out results
 # 5) Unity CSV (Bonus)
 python scripts/p1_5_export_unity_csv.py --out unity_csv
 
-# 6) 슬라이드 다시 만들기 (report 폴더에서)
-cd report && python build_pptx.py full out_ko_full.pptx
 ```
 
 ## p1_2_post_processing.py에서 수정한 부분
