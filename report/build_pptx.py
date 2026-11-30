@@ -91,6 +91,9 @@ for sh in cover.shapes:
         sh.text_frame.paragraphs[0].runs[0].text = "Assignment 03"
         for r in sh.text_frame.paragraphs[0].runs[1:]: r.text = ""
 nm = tb(cover, .74, 4.45, 3.0, .42, [[("20242237  이채영", True)]], size=16, color=WHITE, fill=BL, anchor=MSO_ANCHOR.MIDDLE)
+REPO = "https://github.com/lcyeon/AIML-Assignment3"
+cv = tb(cover, .74, 4.92, 5.2, .36, [[("Code: " + REPO, False)]], size=12, color=WHITE, fill=BL, anchor=MSO_ANCHOR.MIDDLE)
+cv.text_frame.paragraphs[0].runs[0].hyperlink.address = REPO
 for s in (s2, s3, s4, s5):
     for sh in list(s.shapes):
         if sh.name in ("TextBox 33", "TextBox 2", "TextBox 3"):
@@ -232,7 +235,9 @@ tb(s5, 9.6, 3.0, 3.25, 2.05, [
     [("③ 후처리 효과: ", True), ("두 손이 다 위로 튄 raw를 한 팔만 든 실제 동작으로 고침(Addicted #1493)", False)],
     [("④ 그 외: ", True), (f"5프레임 이상 이어진 오류는 못 찾음, 404는 {K['outlier_joint_frames_percent']:.0f}%가 보간값, 정답 데이터 없음, 학습 기반(E)은 빠른 동작에서 실패", False)]],
    size=7.6, after=2)
-head(s5, 7.25, 5.08, 5.6, "재현성")
+head(s5, 7.25, 5.08, 2.0, "재현성")
+gl = tb(s5, 8.6, 5.1, 4.25, .3, [[("코드: " + REPO, True)]], size=9.5, color=BL)
+gl.text_frame.paragraphs[0].runs[0].hyperlink.address = REPO
 tb(s5, 7.25, 5.38, 5.6, .85, [
     "python scripts/p1_2_post_processing.py   (수정한 후처리 → data/processed: npy, Unity CSV)",
     "python scripts/p1_3_post_processing_bonus.py data/raw_keypoints/k404.npz data/raw_keypoints/addicted.npz --out results",
