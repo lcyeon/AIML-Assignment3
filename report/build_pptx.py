@@ -209,18 +209,18 @@ table(s5, .5, 1.68, 6.5, [("지표", "404 베이스라인", "404 최종", "Addic
     ("원본과의 차이 (mm, 평균/중앙)", "0", f"{K['fidelity_mean_joint_shift_mm']:.0f} / {K['fidelity_median_joint_shift_mm']:.0f}", "0",
      f"{D['fidelity_mean_joint_shift_mm']:.1f} / {D['fidelity_median_joint_shift_mm']:.1f}")],
     [2.0, 1.1, 1.0, 1.3, 1.1], size=8.5, row_h=.27)
-vn = [("viser/k404_glitch.png", "Viser 404 글리치 #93 (왼쪽 raw / 오른쪽 최종)"), ("viser/addicted_glitch.png", "Viser Addicted 글리치 #1493"),
-      ("unity/unity_404.png", "Unity 영상 404, 10초 (raw / final, 클릭해 재생)"), ("unity/unity_addicted.png", "Unity 영상 Addicted, 10초 (raw / final)")]
+vn = [("skeleton_404.png", "404 노래 하이라이트 0–10초: 원본 / 교수님 방법 / 내 방법"), ("skeleton_addicted.png", "Addicted 하이라이트 11–21초 (같은 순서)"),
+      ("unity/unity_404.png", "Unity 404 하이라이트 0–10초 (raw / final)"), ("unity/unity_addicted.png", "Unity Addicted 23–28초 (60fps 영상, 0.5배속 재생)")]
 for i, (fn, cap) in enumerate(vn):
     cx = .5 + (i % 2) * 3.3
-    if i < 2:
-        cy = 3.45; pic(s5, fn, cx, cy, 3.15); tb(s5, cx, cy + 1.44, 3.15, .25, [cap], size=8, color=GR)
-    else:          # Unity: 10 s video (raw | final), poster = glitch frame
-        cy = 5.2; h = 1.5; w = h * 1288 / 664; mv = fn.replace(".png", ".mp4")
-        s5.shapes.add_movie(mv, Inches(cx + (3.15 - w) / 2), Inches(cy), Inches(w), Inches(h),
-                            poster_frame_image=fn.replace(".png", "_poster.png"), mime_type="video/mp4")
-        tb(s5, cx, cy + 1.5, 3.15, .25, [cap], size=8, color=GR)
-tb(s5, .5, 6.98, 6.5, .3, ["Unity(Bonus): 제공 BlazePose 장면에서 Play 모드로 CSV 재생(404 프레임 2–301, Addicted 1400–1699) → raw는 바닥 아래로 꺼지고 최종은 바닥 위에서 춤. 로더가 ±2프레임 평균을 한 번 더 적용"], size=7.5, color=GR)
+    mv, poster = fn.replace(".png", ".mp4"), fn.replace(".png", "_poster.png")
+    iw, ih = Image.open(poster).size
+    cy, h = (3.3, 1.31) if i < 2 else (5.12, 1.45)
+    w = min(3.15, h * iw / ih); h = w * ih / iw
+    s5.shapes.add_movie(mv, Inches(cx + (3.15 - w) / 2), Inches(cy), Inches(w), Inches(h), poster_frame_image=poster, mime_type="video/mp4")
+    tb(s5, cx, cy + h + .01, 3.15, .25, [cap], size=7.8, color=GR)
+tb(s5, .5, 6.86, 6.5, .42, ["위: 스켈레톤 영상(추가 평활화 없음) → 원본·교수님 방법은 손목 자국(빨강/파랑)이 지저분하게 튀고, 내 방법은 매끈함. "
+                            "아래: Unity는 로더가 ±2프레임 평균을 한 번 더 내서 raw도 매끈해짐(404 떨림 134→27) → 차이가 위치(바닥 아래/위)로만 보임"], size=7.3, color=GR)
 head(s5, 7.25, 1.36, 5.6, "분석: 복잡도 가설은 맞았다")
 tb(s5, 7.25, 1.68, 5.6, 1.05, [
     [(f"떨림 404 −{pct(kj, kf):.0f}%, Addicted −{pct(dj, df):.0f}%, 튀는 값 둘 다 0%, 발 y=0", True)],
