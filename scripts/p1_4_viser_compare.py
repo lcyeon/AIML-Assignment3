@@ -1,19 +1,3 @@
-"""
-Assignment 3 - Visualization with Viser (uses the provided utils/viser_test.py unchanged)
-
-Shows RAW (left, orange) and POST-PROCESSED (right, green) skeletons side by side.
-  RAW        : interpolated raw BlazePose world landmarks (pelvis = origin -> feet under the grid)
-  PROCESSED  : interpolation + outlier removal + Gaussian smoothing + height correction (feet on the grid)
-
-usage
-  python scripts/p1_4_viser_compare.py data/raw_keypoints/<video>.npz              # play the whole clip
-  python scripts/p1_4_viser_compare.py data/raw_keypoints/<video>.npz --frame 123  # freeze one frame (for screenshots)
-  python scripts/p1_4_viser_compare.py data/raw_keypoints/<video>.npz --frame 123 --save out.png
-      # same, but sets a fixed front camera (y-up, near ground level) and saves the rendered image
-Then open the URL viser prints (default http://localhost:8080) in the browser.
-(viser_test.py prints "localhost:4242", but viser itself chooses the port; use the one in the viser banner.)
-For --save the browser tab must stay open: the image is rendered by the connected browser client.
-"""
 import os
 import sys
 import time
