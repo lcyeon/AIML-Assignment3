@@ -13,6 +13,7 @@ using UnityEngine;
 public static class A3UnityCapture
 {
     const string RUN = "A3_capture_running";
+    const string VIDEO = "A3_capture_video";      // true: render every frame of a 10 s window (300 frames) for a video
     static List<string> files;
     static int clip = -1, target = 0, waitTicks = 0;
     static string phase = "";
@@ -23,11 +24,25 @@ public static class A3UnityCapture
     [MenuItem("A3/Capture in Play Mode")]
     static void StartCapture()
     {
+        SessionState.SetBool(VIDEO, false);
         SessionState.SetBool(RUN, true);
         if (!EditorApplication.isPlaying) EditorApplication.isPlaying = true;
     }
 
-    static int[] Frames(string name) => name.Contains("404") ? new[] { 93, 365 } : new[] { 1493, 1625 };
+    [MenuItem("A3/Capture 10 s video frames")]
+    static void StartVideo()
+    {
+        SessionState.SetBool(VIDEO, true);
+        SessionState.SetBool(RUN, true);
+        if (!EditorApplication.isPlaying) EditorApplication.isPlaying = true;
+    }
+
+    static int[] Frames(string name)
+    {
+        if (!SessionState.GetBool(VIDEO, false)) return name.Contains("404") ? new[] { 93, 365 } : new[] { 1493, 1625 };
+        int start = name.Contains("404") ? 2 : 1400, n = 300;              // 10 s at 30 fps
+        var f = new int[n]; for (int i = 0; i < n; i++) f[i] = start + i; return f;
+    }
 
     static void Begin(int i)
     {
@@ -67,9 +82,11 @@ public static class A3UnityCapture
         }
         if (phase == "play" && bde.Frame > fr[target])
         {
-            if (++waitTicks < 3) return;            // let Update/LateUpdate of the other components run
-            bde.b_play = false;
-            Render(Camera.main, Path.Combine(OutDir(), $"{name}_f{fr[target]}.png"));
+            bde.b_play = false;                     // stop advancing; let Update/LateUpdate of the other components run
+            if (++waitTicks < 3) return;
+            string sub = SessionState.GetBool(VIDEO, false) ? Path.Combine(OutDir(), "video", name) : OutDir();
+            Directory.CreateDirectory(sub);
+            Render(Camera.main, Path.Combine(sub, $"{name}_f{fr[target]:D4}.png"));
             target++;
             if (target < fr.Length) { bde.Frame = fr[target]; bde.b_play = true; waitTicks = 0; return; }
             if (clip + 1 < files.Count) { Begin(clip + 1); return; }
@@ -97,6 +114,6 @@ public static class A3UnityCapture
         File.WriteAllBytes(path, tex.EncodeToPNG());
         Object.DestroyImmediate(rt);
         Object.DestroyImmediate(tex);
-        Debug.Log($"[A3] saved {path}");
+        if (!SessionState.GetBool(VIDEO, false)) Debug.Log($"[A3] saved {path}");
     }
 }
