@@ -4,17 +4,19 @@ MediaPipe BlazePose로 춤 영상 2개(복잡한 안무 **404**, 단순한 안�
 raw 데이터의 문제를 지표로 확인한 뒤 **제공된 높이 보정 + 추가(Bonus) 후처리**로 개선한 과정입니다.
 두 영상 모두 0.7배속 거울모드 튜토리얼이라 촬영 조건은 같고 안무 복잡도만 다릅니다.
 
-> 교수님이 제공한 코드 `scripts/p1_create_raw_keypoints.py`, `scripts/p1_2_post_processing.py`, `utils/viser_test.py`는 **수정하지 않았습니다** (import만 해서 사용).
+> 과제 요구("Modify p1_2_post_processing.py")대로 **`scripts/p1_2_post_processing.py`를 수정**했습니다. 바뀐 곳마다 `[수정]` 주석을 달았고,
+> 원본은 `scripts/p1_2_post_processing_original.py`로 보존했습니다. `p1_create_raw_keypoints.py`와 `utils/viser_test.py`는 수정하지 않았습니다.
 
 ## 폴더 구성
 
 | 경로 | 내용 |
 |---|---|
 | `scripts/p1_create_raw_keypoints.py` | (제공) YouTube 다운로드 + BlazePose 추출 |
-| `scripts/p1_2_post_processing.py` | (제공) 프레임별 높이 보정 |
+| `scripts/p1_2_post_processing.py` | **(제공 → 수정)** 보간 → 튐 제거 → Gaussian 평활화 → 높이 보정. `[수정]` 주석 참고 |
+| `scripts/p1_2_post_processing_original.py` | (제공) 수정 전 원본, 비교용 |
 | `utils/viser_test.py` | (제공) Viser 시각화 |
 | `scripts/p1_1_extract_two_videos.py` | 두 영상 추출 (제공 함수 재사용) |
-| `scripts/p1_3_post_processing_bonus.py` | 문제 지표 → 제공 방법 → Bonus(보간 → 튐 제거 → Gaussian 평활화) → 높이 보정, 지표/그림 저장 |
+| `scripts/p1_3_post_processing_bonus.py` | 수정한 p1_2의 함수를 불러와 raw / 제공 방법 / 수정본의 지표와 그림을 만듦 (`summary.json`) |
 | `scripts/p1_4_viser_compare.py` | Viser에서 raw(왼쪽) vs 후처리(오른쪽) 비교, `--frame`/`--save`로 캡처 |
 | `scripts/p1_5_export_unity_csv.py` | Unity용 CSV 4개 (404·Addicted × raw·final) |
 | `scripts/p1_6_experiments.py` | 실험 A–E: 필터 종류, 튐 제거, 커널 크기, 필터 학습(선형 회귀·MLP), Raw → MLP → 정답 |
@@ -34,7 +36,10 @@ conda env create -f environment.yml   # 또는: pip install -r requirements.txt
 # 1) (선택) 영상 다운로드 + keypoint 추출 → data/raw_keypoints/videoA_*.npz, videoB_*.npz
 python scripts/p1_1_extract_two_videos.py
 
-# 2) 후처리 + 지표 + 그림 (report/results2/summary.json 과 동일하게 재현됨)
+# 2) 수정한 후처리 실행 → data/processed/ (raw, 제공 방법, 수정본 npy + Unity CSV). --viser를 붙이면 raw vs 수정본 재생
+python scripts/p1_2_post_processing.py
+
+# 2-1) 지표 + 그림 (report/results2/summary.json 과 동일하게 재현됨)
 python scripts/p1_3_post_processing_bonus.py data/raw_keypoints/k404.npz data/raw_keypoints/addicted.npz --out results
 
 # 3) Viser 비교 (브라우저로 viser가 출력한 주소, 기본 http://localhost:8080 접속)
@@ -50,6 +55,20 @@ python scripts/p1_5_export_unity_csv.py --out unity_csv
 # 6) 슬라이드 다시 만들기 (report 폴더에서)
 cd report && python build_pptx.py full out_ko_full.pptx
 ```
+
+## p1_2_post_processing.py에서 수정한 부분
+
+| 위치 | 원본 | 수정 | 이유 |
+|---|---|---|---|
+| `load_frame_ids` (추가) | 없음 | 검출된 프레임 번호를 읽음 | 사람을 못 찾은 프레임은 npz에 없어서, 번호를 알아야 빈 곳을 찾을 수 있음 |
+| `fill_missing_frames` (추가) | 없음 | 빈 프레임을 앞뒤 값 사이 직선으로 채움 | 빠진 프레임만큼 시간축이 줄어 재생이 빨라짐 |
+| `remove_outliers` (추가) | 없음 | 9프레임 중앙값과 15 cm 넘게 다르면 튐으로 보고 보간 | 평활화만 하면 튐이 주변 프레임으로 퍼짐 (실험 A, B) |
+| `gaussian_kernel`, `smooth_kernel`, `smooth_gaussian` (추가) | 없음 | Gaussian 커널 7프레임으로 평활화 | 원본은 떨림을 줄이지 못함 (실험 A, C) |
+| `create_refined_target` (추가) | 없음 | ① → ② → ③ → ④ 원본 높이 보정 순서로 실행 | 발 높이도 떨리므로 먼저 정리한 뒤 바닥을 정해야 안정적 |
+| `main` 2단계 | `create_height_corrected_target(raw_seq)` | `create_refined_target(...)`, 원본 결과는 `_target_provided.npy`로 따로 저장 | 수정본을 정답(target)으로 쓰고 원본과 비교 |
+| `main` 시각화 | ILLIT 파일 경로를 직접 적어 raw만 재생 | `--viser` 옵션으로 raw vs 수정본 나란히 재생 | 레포에 없는 파일 경로라 실행 오류 |
+
+`load_raw_keypoints`, `create_height_corrected_target`, `export_unity_csv`는 원본 그대로입니다.
 
 ## 후처리 파이프라인
 
