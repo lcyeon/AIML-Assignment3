@@ -1,14 +1,3 @@
-"""
-Assignment 3 - 3D Motion Data Post-Processing
-------------------------------------------------
-raw BlazePose world landmarks (p1_create_raw_keypoints.py)
-    -> problem identification (metrics)
-    -> provided post-processing (height correction) vs modified p1_2_post_processing.py
-       (gap interpolation + glitch removal + Gaussian smoothing + height correction)
-    -> before / after comparison (table + figures)
-
-usage:  python p1_3_post_processing_bonus.py <raw_keypoints.npz> [more.npz ...] [--out OUT_DIR] [--fps 30]
-"""
 import os
 import sys
 import json
@@ -38,9 +27,7 @@ SKELETON = [(11, 12), (11, 13), (13, 15), (12, 14), (14, 16), (11, 23), (12, 24)
             (30, 32), (28, 32)]
 
 
-# ----------------------------------------------------------------------------
-# 1) loading  (same layout as p1_2_post_processing.load_raw_keypoints, but we also keep frame ids / visibility)
-# ----------------------------------------------------------------------------
+
 def load_raw_keypoints(npz_path):
     data = np.load(npz_path, allow_pickle=True)["data"]
     df = pd.DataFrame(data, columns=["frame", "landmark", "x", "y", "z", "visibility"])
@@ -53,10 +40,7 @@ def load_raw_keypoints(npz_path):
     return np.array(pts), np.array(vis), np.array(frame_ids)      # (T,33,3), (T,33), (T,)
 
 
-# ----------------------------------------------------------------------------
-# 2-3) post-processing: all methods live in the MODIFIED p1_2_post_processing.py (see the [수정] comments there).
-#      This file only adds metrics, figures and the clamp ratio for the report.
-# ----------------------------------------------------------------------------
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
@@ -78,9 +62,6 @@ def full_pipeline(pts, frame_ids, size=7):
     return create_refined_target(pts, frame_ids, size)
 
 
-# ----------------------------------------------------------------------------
-# 4) metrics
-# ----------------------------------------------------------------------------
 def jitter(seq):
     """mean || x[t+1] - 2 x[t] + x[t-1] ||  over all joints (mm / frame^2). high = noisy."""
     acc = np.linalg.norm(seq[2:] - 2 * seq[1:-1] + seq[:-2], axis=2)
@@ -121,9 +102,6 @@ def metrics(seq):
             "pelvis_height_std_m": round(float(ph.std()), 3)}
 
 
-# ----------------------------------------------------------------------------
-# 5) figures
-# ----------------------------------------------------------------------------
 def draw_skeleton(ax, frame, color, label=None, view="side"):
     """side view: horizontal = z (depth), vertical = y; front view: horizontal = x."""
     h = 0 if view == "front" else 2
