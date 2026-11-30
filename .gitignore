@@ -6,3 +6,8 @@ data/processed/
 /unity_csv/
 /results/
 ~$*.pptx
+
+# slides are submitted on E-class, not kept in the repo
+report/tpl/
+report/build_pptx.py
+report/*.pptx
