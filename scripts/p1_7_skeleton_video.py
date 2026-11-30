@@ -1,10 +1,3 @@
-"""
-Assignment 3 - skeleton comparison video: raw | provided method (height only) | modified p1_2 (ours).
-No extra smoothing (unlike the Unity loader), so jitter and glitches are visible. Wrist trails = last 12 frames.
-song highlight (real speed):
-  python scripts/p1_7_skeleton_video.py --clip k404 --start 0 --frames 300 --out report/skeleton_404.mp4                       # 0-10 s
-  python scripts/p1_7_skeleton_video.py --clip addicted --start 660 --frames 300 --step 2 --src_fps 60 --out report/skeleton_addicted.mp4   # 11-21 s (60 fps video) [--out report/skeleton_404.mp4]
-"""
 import os, sys, argparse
 import numpy as np
 import matplotlib
