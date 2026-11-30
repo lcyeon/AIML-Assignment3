@@ -222,16 +222,17 @@ tb(s5, 7.25, 1.68, 5.6, 1.05, [
     [(f"떨림 404 −{pct(kj, kf):.0f}%, Addicted −{pct(dj, df):.0f}%, 튀는 값 둘 다 0%, 발 y=0", True)],
     [("대가: ", True), (f"404는 관절이 원본에서 평균 {K['fidelity_mean_joint_shift_mm']:.0f} mm 이동(Addicted {D['fidelity_mean_joint_shift_mm']:.0f} mm), "
       f"관절-프레임 {K['outlier_joint_frames_percent']:.0f}%를 보간으로 대체(Addicted {D['outlier_joint_frames_percent']:.0f}%) → 복잡할수록 교정량과 피크 손실이 크다", False)]], size=9)
-head(s5, 7.25, 2.78, 5.6, "언제 실패하나 (한계)")
-tb(s5, 7.25, 3.1, 5.6, 1.95, [
-    [("① 좌우 뒤바뀜: ", True), (f"뼈 길이 CV가 줄지 않음 (404 {K['provided']['bone_length_cv_percent']:.1f}→{K['provided+bonus']['bone_length_cv_percent']:.1f}%). "
-      "필터는 시간 축만 보므로 왼팔·오른팔이 바뀐 프레임은 부드럽게 만들 뿐 고치지 못함", False)],
-    [("② 연속 오류가 길면: ", True), ("9프레임 중앙값은 5프레임 이상 이어진 오류를 정상으로 봄 (B와 같은 원리)", False)],
-    [("③ 추정값 비중: ", True), (f"404는 {K['outlier_joint_frames_percent']:.0f}%가 측정이 아닌 보간값", False)],
-    [("④ 평가: ", True), ("정답 데이터 없이 지표로만 평가, 30 fps 가정, 영상 2개, 골반 고정(이동 없음), 발이 가려진 영상은 높이 보정 불가", False)],
-    [("⑤ 학습 기반: ", True), ("새 영상, 특히 빠른 동작에서 실패 (E)", False)]], size=8.6, after=2)
-head(s5, 7.25, 5.0, 5.6, "재현성")
-tb(s5, 7.25, 5.31, 5.6, .9, [
+head(s5, 7.25, 2.72, 5.6, "언제 실패하나: 같은 프레임 비교 (영상 → 추출 → 후처리 → Unity)")
+pic(s5, R + "failure_cases.png", 7.3, 3.02, 2.25)
+tb(s5, 9.6, 3.0, 3.25, 2.05, [
+    [("① 추출 오류: ", True), ("팔이 몸 앞·카메라 쪽이면 BlazePose가 깊이를 헷갈려 좌우를 바꿔 잡음(404 #93). 시간 축 필터로는 못 고침 "
+      f"(뼈 길이 CV {K['provided']['bone_length_cv_percent']:.1f}→{K['provided+bonus']['bone_length_cv_percent']:.1f}%)", False)],
+    [("② Unity 표현: ", True), ("제공 Unity 코드는 팔 뼈의 '방향'만 맞추고 비틀림·손목은 반영 안 함 → 스켈레톤이 맞아도 팔이 꺾여 보임(404 #200)", False)],
+    [("③ 후처리 효과: ", True), ("두 손이 다 위로 튄 raw를 한 팔만 든 실제 동작으로 고침(Addicted #1493)", False)],
+    [("④ 그 외: ", True), (f"5프레임 이상 이어진 오류는 못 찾음, 404는 {K['outlier_joint_frames_percent']:.0f}%가 보간값, 정답 데이터 없음, 학습 기반(E)은 빠른 동작에서 실패", False)]],
+   size=7.6, after=2)
+head(s5, 7.25, 5.08, 5.6, "재현성")
+tb(s5, 7.25, 5.38, 5.6, .85, [
     "python scripts/p1_2_post_processing.py   (수정한 후처리 → data/processed: npy, Unity CSV)",
     "python scripts/p1_3_post_processing_bonus.py data/raw_keypoints/k404.npz data/raw_keypoints/addicted.npz --out results",
     "python scripts/p1_6_experiments.py --out results      (시드 0·1·2 고정, 약 2분)",
