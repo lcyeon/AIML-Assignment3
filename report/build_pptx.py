@@ -171,7 +171,7 @@ exp_block(s3, 8.9, y0, 3.95, hh, "C", "커널 크기는? (크기 3–21 비교)"
     [("관찰: ", True), ("크기를 키우면 떨림은 줄지만 실제 동작(빠른 팔 동작의 끝점)도 뭉개져 원본과 멀어짐 (위 오른쪽 그래프)", False)],
     [("선택 규칙: ", True), (f"두 영상 모두 튐 0%인 설정 중 원본 변화가 가장 작은 것 → {rk[0]['filter']} {rk[0]['size']} ({rk[0]['mean_shift_mm']:.1f} mm), "
       f"다음 {rk[1]['filter']} {rk[1]['size']} ({rk[1]['mean_shift_mm']:.1f}), {rk[2]['filter']} {rk[2]['size']} ({rk[2]['mean_shift_mm']:.1f})", False)]], size=8.8)
-tb(s3, .5, 7.03, 12.3, .3, ["코드: p1_3_post_processing_bonus.py (파이프라인) · p1_6_experiments.py (실험 A–E, 결과 experiments.json) · 제공 코드는 수정하지 않고 import"], size=8, color=GR)
+tb(s3, .5, 7.03, 12.3, .3, [[("수정한 코드: ", True), ("p1_2_post_processing.py에 ①②③ 함수를 추가하고 main의 2단계(정답 만들기)를 교체, 바뀐 곳마다 [수정] 주석 (원본: p1_2_post_processing_original.py) · 실험: p1_6_experiments.py", False)]], size=8, color=GR)
 
 # ======================================================= slide 4: experiments D-E
 pic(s4, R + "exp_DE.png", .5, 1.36, 12.35)
@@ -229,6 +229,7 @@ tb(s5, 7.25, 3.1, 5.6, 1.95, [
     [("⑤ 학습 기반: ", True), ("새 영상, 특히 빠른 동작에서 실패 (E)", False)]], size=8.6, after=2)
 head(s5, 7.25, 5.0, 5.6, "재현성")
 tb(s5, 7.25, 5.31, 5.6, .9, [
+    "python scripts/p1_2_post_processing.py   (수정한 후처리 → data/processed: npy, Unity CSV)",
     "python scripts/p1_3_post_processing_bonus.py data/raw_keypoints/k404.npz data/raw_keypoints/addicted.npz --out results",
     "python scripts/p1_6_experiments.py --out results      (시드 0·1·2 고정, 약 2분)",
     "레포의 keypoint 파일만으로 summary.json·experiments.json이 같은 값으로 다시 나옴 (원본 영상 미포함)"], size=7.8, after=1)

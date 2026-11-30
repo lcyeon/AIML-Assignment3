@@ -3,8 +3,8 @@ Assignment 3 - 3D Motion Data Post-Processing
 ------------------------------------------------
 raw BlazePose world landmarks (p1_create_raw_keypoints.py)
     -> problem identification (metrics)
-    -> provided post-processing (height correction, p1_2_post_processing.py)
-    -> bonus post-processing (gap interpolation + outlier removal + Gaussian smoothing)
+    -> provided post-processing (height correction) vs modified p1_2_post_processing.py
+       (gap interpolation + glitch removal + Gaussian smoothing + height correction)
     -> before / after comparison (table + figures)
 
 usage:  python p1_3_post_processing_bonus.py <raw_keypoints.npz> [more.npz ...] [--out OUT_DIR] [--fps 30]
@@ -54,80 +54,28 @@ def load_raw_keypoints(npz_path):
 
 
 # ----------------------------------------------------------------------------
-# 2) provided method (copied from p1_2_post_processing.py): per-frame height correction
+# 2-3) post-processing: all methods live in the MODIFIED p1_2_post_processing.py (see the [수정] comments there).
+#      This file only adds metrics, figures and the clamp ratio for the report.
 # ----------------------------------------------------------------------------
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+from p1_2_post_processing import (create_height_corrected_target as _provided_height_correction, fill_missing_frames,
+                                  remove_outliers, gaussian_kernel, smooth_kernel, smooth_gaussian, create_refined_target)
+
+
 def create_height_corrected_target(raw_seq, return_clamp_ratio=False):
-    seq = raw_seq.copy()
-    foot_y = np.minimum(seq[:, L_FOOT, 1], seq[:, R_FOOT, 1])
-    seq[:, :, 1] -= foot_y[:, None]
-    clamped = (seq[:, :, 1] < 0).mean()
-    seq[:, :, 1] = np.maximum(seq[:, :, 1], 0)
-    return (seq, clamped) if return_clamp_ratio else seq
-
-
-# ----------------------------------------------------------------------------
-# 3) bonus methods
-# ----------------------------------------------------------------------------
-def fill_missing_frames(pts, frame_ids):
-    """Frames where BlazePose found no person are absent from the npz. Re-create the full 0..N-1 time axis
-    and fill the gaps by linear interpolation (keeps the 30 fps timing)."""
-    full = np.arange(frame_ids.min(), frame_ids.max() + 1)
-    out = np.empty((len(full), 33, 3))
-    for j in range(33):
-        for c in range(3):
-            out[:, j, c] = np.interp(full, frame_ids, pts[:, j, c])
-    return out, full
-
-
-def remove_outliers(seq, kernel=9, thresh=0.15):
-    """Tracking glitches (e.g. left/right limb swaps) make a joint jump >0.5 m, often for several frames.
-    Compare each joint with its temporal median (kernel frames); if it is farther than `thresh` metres,
-    treat it as an outlier and re-create it by linear interpolation over time.
-    median = the middle value of the 9 sorted frames, so a few wrong frames do not move it.
-    kernel 9 / 15 cm chosen in p1_6_experiments.py (experiment B, synthetic glitches): a 5-frame median (first version)
-    misses 3-frame glitches, because 3 of the 5 frames are wrong and the median itself becomes wrong."""
-    from scipy.signal import medfilt
-    out = seq.copy()
-    med = np.stack([[medfilt(seq[:, j, c], kernel) for c in range(3)] for j in range(33)], axis=0)   # (33,3,T)
-    med = np.transpose(med, (2, 0, 1))                                                               # (T,33,3)
-    bad = np.linalg.norm(seq - med, axis=2) > thresh                                                 # (T,33)
-    t = np.arange(len(seq))
-    for j in range(33):
-        if bad[:, j].any() and (~bad[:, j]).sum() > 2:
-            for c in range(3):
-                out[bad[:, j], j, c] = np.interp(t[bad[:, j]], t[~bad[:, j]], seq[~bad[:, j], j, c])
-    return out, float(bad.mean())
-
-
-def gaussian_kernel(size):
-    """1D Gaussian kernel over time (like the 3x3 filters of week 6, but 1D): weight exp(-k^2 / 2 sigma^2), sum = 1.
-    sigma = (size - 1) / 4, so the kernel covers +-2 sigma. size 7 -> sigma 1.5 frames."""
-    k = np.arange(size) - size // 2
-    sigma = (size - 1) / 4
-    w = np.exp(-k ** 2 / (2 * sigma ** 2))
-    return w / w.sum()
-
-
-def smooth_kernel(seq, kernel):
-    """slide the kernel along time: out[t] = sum_k w[k] * seq[t + k]  (edges: repeat the first / last frame)"""
-    r = len(kernel) // 2
-    pad = np.concatenate([np.repeat(seq[:1], r, axis=0), seq, np.repeat(seq[-1:], r, axis=0)], axis=0)
-    return sum(w * pad[i:i + len(seq)] for i, w in enumerate(kernel))
-
-
-def smooth_gaussian(seq, size=7):
-    """size 7 frames (0.23 s at 30 fps) chosen in p1_6_experiments.py (experiment C)"""
-    return smooth_kernel(seq, gaussian_kernel(size))
+    """the provided method (p1_2, unchanged). clamp ratio = joint-frames that were below the ground and got clamped to 0"""
+    seq = _provided_height_correction(raw_seq)
+    if not return_clamp_ratio:
+        return seq
+    foot_y = np.minimum(raw_seq[:, L_FOOT, 1], raw_seq[:, R_FOOT, 1])
+    return seq, float((raw_seq[:, :, 1] - foot_y[:, None] < 0).mean())
 
 
 def full_pipeline(pts, frame_ids, size=7):
-    """interpolate gaps -> remove outliers -> Gaussian smoothing -> height correction (provided). Returns every stage."""
-    filled, _ = fill_missing_frames(pts, frame_ids)
-    cleaned, outlier_ratio = remove_outliers(filled)
-    smooth = smooth_gaussian(cleaned, size)
-    corrected = create_height_corrected_target(smooth)
-    return {"filled": filled, "cleaned": cleaned, "smooth": smooth, "corrected": corrected,
-            "outlier_ratio": outlier_ratio}
+    """= p1_2.create_refined_target: interpolate -> remove glitches -> Gaussian -> height correction"""
+    return create_refined_target(pts, frame_ids, size)
 
 
 # ----------------------------------------------------------------------------
