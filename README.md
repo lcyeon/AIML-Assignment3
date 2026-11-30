@@ -23,6 +23,7 @@ raw 데이터의 문제를 지표로 확인한 뒤 **제공된 높이 보정 + �
 | `data/raw_keypoints/k404.npz`, `addicted.npz` | 추출된 raw keypoints (p1_1 결과 파일 이름만 짧게 바꿈) |
 | `report/results2/` | 지표(`summary.json`), 실험 A–E(`experiments.json`, `exp_ABC.png`, `exp_B.png`, `exp_DE.png`), 그림, 최종 CSV |
 | `report/viser/` | Viser 캡처 4장 |
+| `scripts/p1_7_skeleton_video.py`, `report/skeleton_*.mp4` | 노래 하이라이트 구간 스켈레톤 비교 영상(원본 / 교수님 방법 / 내 방법, 추가 평활화 없음) |
 | `report/unity/`, `unity/A3UnityCapture.cs` | Unity 캡처(raw vs final)와 캡처용 에디터 스크립트 |
 | `report/build_pptx.py`, `report/out_ko_full.pptx`, `out_ko_4.pptx` | 발표 슬라이드 생성 코드와 결과 (표지 포함 6장 / 내용 4장). 슬라이드의 모든 숫자는 JSON에서 읽음 |
 
