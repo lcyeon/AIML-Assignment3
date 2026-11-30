@@ -1,16 +1,3 @@
-"""
-Assignment 3 - Bonus: Unity CSVs (raw vs final) for the provided BlazePose scene
-
-Writes 4 files in the format the Unity loader reads (frame, landmark, x, y, z, visibility; 33 rows per frame):
-  1_404_raw.csv  2_404_final.csv  3_addicted_raw.csv  4_addicted_final.csv
-  raw   = detected BlazePose world landmarks as extracted (no post-processing)
-  final = interpolation -> outlier removal -> Gaussian smoothing -> provided height correction (p1_3 full_pipeline)
-
-usage:  python scripts/p1_5_export_unity_csv.py [--out unity_csv]
-Copy the folder into the Unity project (e.g. Assets/Data/A3_csv), then in the BlazeDataExtraction Inspector:
-"CSV Loader: Load CSV File Directory" -> pick the folder -> index 0..3 -> "Import CSV" -> "reset & play animation".
-Note: the provided Unity loader applies its own +-2 frame moving average on import.
-"""
 import os
 import sys
 import argparse
