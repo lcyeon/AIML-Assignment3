@@ -7,3 +7,4 @@ data/processed/
 /unity_csv/
 results/*.npy
 *.pptx
+results/*_bonus_target.csv
