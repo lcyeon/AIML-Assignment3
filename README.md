@@ -4,8 +4,6 @@ MediaPipe BlazePose로 춤 영상 2개(복잡한 안무 **404**, 단순한 안�
 raw 데이터의 문제를 지표로 확인한 뒤 **제공된 높이 보정 + 추가(Bonus) 후처리**로 개선했습니다.
 두 영상 모두 0.7배속 거울모드 튜토리얼이라 촬영 조건은 같고 안무 복잡도만 다릅니다.
 
-> 과제("Modify p1_2_post_processing.py")대로 **`scripts/p1_2_post_processing.py`를 수정**했습니다. 바뀐 곳마다 주석을 달았습니다.
-> `p1_create_raw_keypoints.py`와 `utils/viser_test.py`는 수정하지 않았습니다.
 
 ## 1. 설치 (Python 3.11)
 
@@ -15,7 +13,7 @@ pip install -r requirements.txt
 
 ## 2. 실행
 
-원본 영상은 레포에 올리지 않았습니다(저작권·개인정보). 추출된 keypoint 파일(`data/raw_keypoints/*.npz`)이 들어 있으므로 **2단계부터** 실행하면 됩니다.
+추출된 keypoint 파일(`data/raw_keypoints/*.npz`)이 들어 있으므로 **2단계부터** 실행
 
 ```bash
 # (1단계, 선택) 영상 다운로드 + keypoint 추출 → data/raw_keypoints/  ※ YouTube 영상이 필요해 레포만으로는 생략
@@ -97,19 +95,19 @@ results/                 지표, 실험 결과, 그림, 영상
 
 `load_raw_keypoints`, `create_height_corrected_target`, `export_unity_csv`는 원본 그대로입니다.
 
-## 기법을 어떻게 골랐나: 실험 A–E (`scripts/p1_6_experiments.py` → `results/experiments.json`, `results/exp_*.png`)
+## 실험 A–E (`scripts/p1_6_experiments.py` → `results/experiments.json`, `results/exp_*.png`)
 
 모든 선택은 실험 결과로 정했습니다. 비교 기준(베이스라인)은 제공 방법(프레임별 높이 보정)입니다.
 학습이 들어가거나 무작위가 있는 실험은 시드 0·1·2의 평균 ± 표준편차입니다.
 
 **사용한 용어**
-- **커널 필터:** 주변 프레임 값에 가중치를 곱해 더하는 1D 필터입니다(CNN의 합성곱과 같은 원리를 시간 축에 적용).
-  - 이동평균: 모든 가중치가 같습니다.
-  - Gaussian: 가까운 프레임일수록 큰 가중치를 줍니다(종 모양, 크기 7이면 σ = 1.5프레임).
-  - 중앙값: 주변 값을 정렬해 가운데 값을 씁니다.
-- **떨림(jitter):** 관절 가속도의 평균(mm/frame²)입니다. 프레임 간 위치 변화의 변화량이라 클수록 떨립니다.
-- **튀는 값:** 한 프레임에 30 cm 넘게 움직인 관절-프레임의 비율입니다.
-- **원본과의 차이:** 후처리 전후 관절 위치 차이의 중앙값(mm)입니다. 너무 크면 실제 동작까지 바꾼 것입니다.
+- **커널 필터:** 주변 프레임 값에 가중치를 곱해 더하는 1D 필터(CNN의 합성곱과 같은 원리를 시간 축에 적용).
+  - 이동평균: 모든 가중치가 같음.
+  - Gaussian: 가까운 프레임일수록 큰 가중치를 줌(종 모양, 크기 7이면 σ = 1.5프레임).
+  - 중앙값: 주변 값을 정렬해 가운데 값을 씀.
+- **떨림(jitter):** 관절 가속도의 평균(mm/frame²). 프레임 간 위치 변화의 변화량이라 클수록 떨림.
+- **튀는 값:** 한 프레임에 30 cm 넘게 움직인 관절-프레임의 비율.
+- **원본과의 차이:** 후처리 전후 관절 위치 차이의 중앙값(mm).
 
 | 실험 | 가설 | 결과 | 결정 |
 |---|---|---|---|
@@ -119,7 +117,7 @@ results/                 지표, 실험 결과, 그림, 영상
 | **D** 커널 필터 값을 학습하면? (CNN처럼) | 학습한 필터가 사람이 정한 Gaussian보다 낫다 | 정답이 없어서 데이터로 회귀 문제를 만듦: 입력 = 주변 6프레임, 정답 = 가운데 가린 프레임(앞 70% 학습, 뒤 30% 테스트). 오차 mm(404 / Addicted): Gaussian 29.7 / 8.0, 선형 회귀 22.8 / 6.2, MLP 가중치 공유(weight sharing) 25.6 ± 0.7 / 7.4 ± 0.1, MLP 전신 43.4 ± 0.2 / 14.3 ± 0.2. 선형 회귀는 바로 옆 프레임 가중치 0.448, 0.447 = 옆 프레임 복사라 결과 떨림 53(Gaussian 33). 정답이 raw라서 잡음까지 배움. 전신 MLP는 파라미터 177,763개 vs 학습 샘플 2,357개로 과적합 | 학습 없이 설명 가능한 Gaussian 유지 |
 | **E** 후처리 결과를 정답으로 학습 (Raw → MLP → 정답) | 후처리 결과를 정답으로 학습한 MLP가 처음 보는 영상도 정제한다 | 한 영상으로 학습, 다른 영상으로 테스트. 오차 mm(Addicted→404 / 404→Addicted): 제공 방법 67 / 14, E1 포즈 전체 출력 236 ± 18 / 85 ± 1, E2 '고칠 양'만 출력 57 ± 1 / 22 ± 0. 같은 영상 검증은 7.2 mm → 새 영상에 일반화 실패. 404의 가장 빠른 10% 프레임 96 mm vs 느린 50% 41 mm | 영상 2개로는 학습 모델이 규칙 기반을 대체하지 못함 |
 
-## 언제 실패하나 (한계)
+## 한계
 
 - **같은 프레임 비교 (`results/failure_cases.png`, 원본 영상 → 추출 → 후처리 → Unity):**
   404 #93(93번째 프레임)은 BlazePose가 팔을 좌우 바꿔 잡은 추출 오류라 후처리로 못 고침. 404 #200은 스켈레톤은 맞지만
@@ -131,12 +129,12 @@ results/                 지표, 실험 결과, 그림, 영상
 - 영상 fps가 다름: 404는 30 fps, Addicted는 60 fps. 떨림·튀는 값은 프레임 단위 지표라 Addicted가 작게 나오며,
   Addicted를 30 fps로 맞추면 raw 떨림 46.6, 튀는 값 1.05%입니다(404와의 차이: 떨림 2.9배, 튀는 값 6.6배).
 
-## Unity (Bonus)
+## Unity
 
 1. `python scripts/p1_5_export_unity_csv.py --out <UnityProject>/Assets/Data/A3_csv` → CSV 4개 (404·Addicted × raw·final)
 2. 수동 재생: BlazePose 장면의 BlazeDataExtraction Inspector에서 *Load CSV File Directory → index 0..3 → Import CSV → reset & play animation*
 3. 자동 캡처: `unity/A3UnityCapture.cs`를 Unity 프로젝트의 `Assets/Editor/`에 넣고 메뉴 **A3 → Capture in Play Mode** 또는 **A3 → Capture 10 s video frames**.
-   제공된 재생 코드(BlazeDataExtraction의 FixedUpdate → Feed)를 그대로 쓰고, Main Camera 화면을 저장합니다.
+   제공된 재생 코드(BlazeDataExtraction의 FixedUpdate → Feed)를 그대로 쓰고, Main Camera 화면을 저장.
 4. 결과: `results/unity/unity_404.mp4`, `unity_addicted.mp4` (10초, 왼쪽 raw / 오른쪽 final)와 사진 `unity_404.png`, `unity_addicted.png`.
    raw는 골반이 원점이라 캐릭터가 바닥 아래로 꺼지고, final은 바닥 위에서 동작합니다.
 
