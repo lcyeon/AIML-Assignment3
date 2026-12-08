@@ -13,7 +13,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--clip", default="k404"); ap.add_argument("--start", type=int, default=0); ap.add_argument("--frames", type=int, default=300)
 ap.add_argument("--step", type=int, default=1)      # 2 for the 60 fps Addicted video -> real speed at 30 fps
 ap.add_argument("--src_fps", type=float, default=30)
-ap.add_argument("--out", default=os.path.join(ROOT, "report", "skeleton_404.mp4"))
+ap.add_argument("--out", default=os.path.join(ROOT, "results", "skeleton_404.mp4"))
 a = ap.parse_args()
 path = os.path.join(ROOT, "data", "raw_keypoints", f"{a.clip}.npz")
 ref = create_refined_target(load_raw_keypoints(path), load_frame_ids(path))

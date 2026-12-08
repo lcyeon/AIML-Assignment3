@@ -1,15 +1,13 @@
-# versions used for the results in report/ (conda env "ai_ml", Python 3.11)
+# Python 3.11
 numpy==2.4.6
 scipy==1.17.1
 pandas==3.0.5
 matplotlib==3.11.2
 pillow==12.3.0
 viser==1.1.1
-# only needed to re-extract keypoints from YouTube (p1_1 / p1_create_raw_keypoints.py)
 mediapipe==0.10.14
 opencv-python==5.0.0.93
 pytubefix==11.2.1
 tqdm==4.70.1
-protobuf==4.25.9
-# only needed to rebuild the slides (report/build_pptx.py)
-python-pptx==1.0.2
+imageio==2.37.4
+imageio-ffmpeg==0.8.1

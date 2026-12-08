@@ -1,8 +1,9 @@
 __pycache__/
 *.pyc
 .DS_Store
+.vscode/
 data/raw_videos/
 data/processed/
 /unity_csv/
-/results/
-
+results/*.npy
+*.pptx
