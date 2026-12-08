@@ -1,142 +1,97 @@
-# AI & Machine Learning — Assignment 3: 3D Motion Data Post-Processing
+# Assignment 3 - 3D Motion Data Post-Processing
 
-MediaPipe BlazePose로 춤 영상 2개(복잡한 안무 **404**, 단순한 안무 **Addicted**)에서 3D world landmark를 추출하고,
-raw 데이터의 문제를 지표로 확인한 뒤 **제공된 높이 보정 + 추가(Bonus) 후처리**로 개선했습니다.
-두 영상 모두 0.7배속 거울모드 튜토리얼이라 촬영 조건은 같고 안무 복잡도만 다릅니다.
+춤 영상 2개에서 MediaPipe로 3D 관절 좌표를 뽑고, 데이터에 있는 문제를 찾아서 후처리로 고쳐 봤습니다.
 
+- **404 (KiiiKiii)**: 빠르고 복잡한 안무
+- **Addicted (JISOO)**: 느리고 단순한 안무
 
-## 1. 설치 (Python 3.11)
+둘 다 0.7배속 거울모드 튜토리얼 영상이라 촬영 조건은 비슷하고 안무 난이도만 달라서, 복잡한 동작일수록 데이터 오류가 더 많은지도 같이 비교했습니다.
+
+과제 안내대로 `scripts/p1_2_post_processing.py`를 직접 수정했고, 원본은 `p1_2_post_processing_original.py`로 남겨 두었습니다.
+
+## 1. 설치
+
+Python 3.11에서 실행했습니다.
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## 2. 실행
+## 2. 실행 방법
 
-추출된 keypoint 파일(`data/raw_keypoints/*.npz`)이 들어 있으므로 **2단계부터** 실행
+원본 영상은 올리지 않았고 추출한 keypoint 파일(`data/raw_keypoints/`)만 올렸습니다. 그래서 2단계부터 실행하면 됩니다.
 
 ```bash
-# (1단계, 선택) 영상 다운로드 + keypoint 추출 → data/raw_keypoints/  ※ YouTube 영상이 필요해 레포만으로는 생략
+# 1단계 (영상이 있을 때만) 영상 다운로드 + keypoint 추출
 python scripts/p1_1_extract_two_videos.py
 
-# 2단계: 수정한 후처리 실행 → data/processed/ (raw, 제공 방법, 수정본 .npy + Unity CSV)
+# 2단계: 수정한 후처리 실행 → data/processed/
 python scripts/p1_2_post_processing.py
 
-# 3단계: 지표 + 그림 → results/summary.json, results/*.png
+# 3단계: 전후 비교 지표와 그래프 → results/summary.json
 python scripts/p1_3_post_processing_bonus.py data/raw_keypoints/k404.npz data/raw_keypoints/addicted.npz --out results
 
-# 4단계 (학습): 실험 A–E, 선형 회귀·MLP 학습 포함 (시드 0·1·2 고정, 약 2분) → results/experiments.json, results/exp_*.png
+# 4단계: 방법을 고르기 위한 실험 A~E (회귀, MLP 학습 포함, 약 2분) → results/experiments.json
 python scripts/p1_6_experiments.py --out results
 ```
 
-3·4단계를 다시 실행하면 `results/summary.json`, `results/experiments.json`이 레포에 있는 값과 똑같이 나옵니다.
-
-## 3. 데모 (전후 비교 시각화)
+## 3. 결과 확인 (시각화)
 
 ```bash
-# Viser: raw(왼쪽) vs 수정본(오른쪽) 재생. 브라우저로 viser가 출력한 주소(기본 http://localhost:8080) 접속
+# Viser로 raw(왼쪽)와 후처리 결과(오른쪽)를 같이 재생
 python scripts/p1_2_post_processing.py --viser
-python scripts/p1_4_viser_compare.py data/raw_keypoints/addicted.npz --frame 1493 --save addicted_glitch.png   # 한 프레임 캡처
 
-# 스켈레톤 비교 영상: 원본 / 제공 방법 / 수정본 (노래 하이라이트 10초)
+# 원본 / 교수님 방법 / 내 방법 스켈레톤 비교 영상 (노래 하이라이트 10초)
 python scripts/p1_7_skeleton_video.py --clip k404 --start 0 --frames 300 --out results/skeleton_404.mp4
 python scripts/p1_7_skeleton_video.py --clip addicted --start 660 --frames 300 --step 2 --src_fps 60 --out results/skeleton_addicted.mp4
 
-# Unity용 CSV 4개 (404·Addicted × raw·final)
+# Unity에서 재생할 CSV 만들기
 python scripts/p1_5_export_unity_csv.py --out unity_csv
 ```
 
-## 4. 결과 요약 (`results/summary.json`)
+만들어 둔 결과는 `results/` 폴더에 있습니다. (`viser/` 캡처, `skeleton_*.mp4`, `unity/` 영상과 사진, 그래프)
 
-| 지표 | 404 raw | 404 최종 | Addicted raw | Addicted 최종 |
+## 4. 결과 요약
+
+| | 404 raw | 404 후처리 | Addicted raw | Addicted 후처리 |
 |---|---|---|---|---|
 | 떨림 (mm/frame²) | 136.4 | 14.6 | 28.4 | 5.3 |
-| 튀는 값 (>30 cm/frame, %) | 6.93 | 0.00 | 0.47 | 0.00 |
-| 가장 낮은 발 y (m) | -0.749 | 0.000 | -0.798 | 0.000 |
-| 뼈 길이 CV (%) | 17.1 | 19.1 | 13.4 | 13.5 |
-| 원본과의 차이 (mm, 평균/중앙) | – | 65.4 / 26.2 | – | 13.4 / 5.5 |
+| 튀는 값 (%) | 6.93 | 0.00 | 0.47 | 0.00 |
+| 발 높이 (m) | -0.75 | 0.00 | -0.80 | 0.00 |
 
-- 떨림 404 −89%, Addicted −81%, 튀는 값은 둘 다 0%, 발은 바닥(y=0)에 붙습니다.
-- 복잡한 404가 raw 떨림·튀는 값이 훨씬 크고, 같은 후처리에서도 원본과의 차이(피크 손실)가 더 큽니다.
-- 시각화: `results/viser/`(Viser 캡처), `results/skeleton_*.mp4`(스켈레톤 비교 영상), `results/unity/`(Unity raw vs final 영상·사진).
+- 교수님이 주신 높이 보정만 하면 발은 바닥에 붙지만 떨림이랑 튀는 값은 그대로였습니다.
+- 후처리를 추가해서 떨림은 404에서 89%, Addicted에서 81% 줄었고 튀는 값은 둘 다 없어졌습니다.
+- 404가 처음부터 오류가 훨씬 많았고, 고치면서 원래 동작에서 바뀐 정도도 더 컸습니다. (평균 65 mm vs 13 mm)
 
-## 폴더 구성
+## 무엇을 바꿨나 (p1_2_post_processing.py)
 
-```
-README.md
-requirements.txt
-data/raw_keypoints/      k404.npz, addicted.npz (추출된 keypoint만, 원본 영상 없음)
-scripts/
-  p1_create_raw_keypoints.py          (제공) YouTube 다운로드 + BlazePose 추출
-  p1_2_post_processing.py             (제공 → 수정) 보간 → 튐 제거 → Gaussian 평활화 → 높이 보정
-  p1_2_post_processing_original.py    (제공) 수정 전 원본, 비교용
-  p1_1_extract_two_videos.py          두 영상 추출 (제공 함수 재사용)
-  p1_3_post_processing_bonus.py       raw / 제공 방법 / 수정본의 지표와 그림
-  p1_4_viser_compare.py               Viser 전후 비교·캡처
-  p1_5_export_unity_csv.py            Unity용 CSV
-  p1_6_experiments.py                 실험 A–E
-  p1_7_skeleton_video.py              스켈레톤 비교 영상
-utils/viser_test.py      (제공) Viser 시각화
-unity/A3UnityCapture.cs  Unity 캡처용 에디터 스크립트
-results/                 지표, 실험 결과, 그림, 영상
-```
+원래 코드는 프레임마다 가장 낮은 발을 바닥(y=0)에 맞추는 높이 보정만 했습니다. 여기에 아래 단계를 앞에 추가했습니다.
 
-## p1_2_post_processing.py에서 수정한 부분
+1. **빠진 프레임 채우기** (`fill_missing_frames`): 사람을 못 찾은 프레임은 앞뒤 값 사이를 직선으로 채웠습니다.
+2. **튀는 값 지우기** (`remove_outliers`): 앞뒤 9프레임의 중앙값과 15 cm 넘게 차이 나면 튄 값으로 보고 다시 채웠습니다.
+3. **떨림 줄이기** (`smooth_gaussian`): 주변 7프레임에 가우시안 가중치를 곱해서 평균 냈습니다.
+4. **높이 보정** (원래 함수 그대로): 위에서 정리한 다음에 바닥을 맞췄습니다.
 
-| 위치 | 원본 | 수정 | 이유 |
-|---|---|---|---|
-| `load_frame_ids` (추가) | 없음 | 검출된 프레임 번호를 읽음 | 사람을 못 찾은 프레임은 npz에 없어서, 번호를 알아야 빈 곳을 찾을 수 있음 |
-| `fill_missing_frames` (추가) | 없음 | 빈 프레임을 앞뒤 값 사이 직선으로 채움 | 빠진 프레임만큼 시간축이 줄어 재생이 빨라짐 |
-| `remove_outliers` (추가) | 없음 | 9프레임 중앙값과 15 cm 넘게 다르면 튐으로 보고 보간 | 평활화만 하면 튐이 주변 프레임으로 퍼짐 (실험 A, B) |
-| `gaussian_kernel`, `smooth_kernel`, `smooth_gaussian` (추가) | 없음 | Gaussian 커널 7프레임으로 평활화 | 원본은 떨림을 줄이지 못함 (실험 A, C) |
-| `create_refined_target` (추가) | 없음 | ① → ② → ③ → ④ 원본 높이 보정 순서로 실행 | 발 높이도 떨리므로 먼저 정리한 뒤 바닥을 정해야 안정적 |
-| `main` 2단계 | `create_height_corrected_target(raw_seq)` | `create_refined_target(...)`, 원본 결과는 `_target_provided.npy`로 따로 저장 | 수정본을 정답(target)으로 쓰고 원본과 비교 |
-| `main` 시각화 | 특정 파일 경로를 직접 적어 raw만 재생 | `--viser` 옵션으로 raw vs 수정본 나란히 재생 | 레포에 없는 파일 경로라 실행 오류 |
+원래 함수(`load_raw_keypoints`, `create_height_corrected_target`, `export_unity_csv`)는 바꾸지 않았습니다.
 
-`load_raw_keypoints`, `create_height_corrected_target`, `export_unity_csv`는 원본 그대로입니다.
+## 왜 이렇게 했나 (실험 A~E)
 
-## 실험 A–E (`scripts/p1_6_experiments.py` → `results/experiments.json`, `results/exp_*.png`)
+- **A. 어떤 필터를 쓸까?** 이동평균, 가우시안, 중앙값을 비교했더니 가우시안이 떨림을 잘 줄였습니다. 그런데 튄 값이 있으면 그게 주변 프레임으로 번졌습니다.
+- **B. 튄 값을 먼저 지우면?** 일부러 가짜 튐을 넣고 찾아봤습니다. 처음에 쓴 5프레임 중앙값은 3프레임 연속으로 튄 경우를 거의 못 찾았고(4%), 9프레임으로 늘리니 95%를 찾았습니다.
+- **C. 몇 프레임으로 평균 낼까?** 3~21프레임을 비교해서, 튀는 값이 다 없어지면서 원래 동작을 가장 덜 바꾸는 7프레임을 골랐습니다.
+- **D. 필터를 학습시키면 더 나을까?** 선형 회귀와 MLP로 필터를 학습시켜 봤는데, 옆 프레임을 그대로 따라 하거나 과적합돼서 가우시안보다 낫지 않았습니다.
+- **E. 후처리 결과로 MLP를 학습시키면?** 같은 영상에서는 잘 맞췄지만 다른 영상에서는 크게 틀렸습니다. 영상 2개로는 데이터가 부족했습니다.
 
-모든 선택은 실험 결과로 정했습니다. 비교 기준(베이스라인)은 제공 방법(프레임별 높이 보정)입니다.
-학습이 들어가거나 무작위가 있는 실험은 시드 0·1·2의 평균 ± 표준편차입니다.
-
-**사용한 용어**
-- **커널 필터:** 주변 프레임 값에 가중치를 곱해 더하는 1D 필터(CNN의 합성곱과 같은 원리를 시간 축에 적용).
-  - 이동평균: 모든 가중치가 같음.
-  - Gaussian: 가까운 프레임일수록 큰 가중치를 줌(종 모양, 크기 7이면 σ = 1.5프레임).
-  - 중앙값: 주변 값을 정렬해 가운데 값을 씀.
-- **떨림(jitter):** 관절 가속도의 평균(mm/frame²). 프레임 간 위치 변화의 변화량이라 클수록 떨림.
-- **튀는 값:** 한 프레임에 30 cm 넘게 움직인 관절-프레임의 비율.
-- **원본과의 차이:** 후처리 전후 관절 위치 차이의 중앙값(mm).
-
-| 실험 | 가설 | 결과 | 결정 |
-|---|---|---|---|
-| **A** 어떤 커널 필터? (크기 9) | 시간 축 필터로 떨림이 줄어든다 | 404 떨림 138 → 이동평균 15, Gaussian 13, 중앙값 42(튐 0.87% 남음). 50 cm 튐 하나에 Gaussian을 쓰면 7프레임에 퍼지고 10 cm 남음(중앙값은 0) | 평활화 전에 튐부터 지워야 함 → B |
-| **B** 튐을 먼저 지우면? | 튐을 찾아 보간으로 고친 뒤 평활화하면 퍼지지 않는다 | 정답을 아는 상황을 만들려고 Addicted에 15–60 cm 가짜 튐(1프레임 / 3프레임 연속)을 넣고 비교. 3프레임 연속 튐 검출 / 남은 오차: 속도 30 cm 규칙 24% / 231 mm, 5프레임 중앙값 4% / 229 mm(5개 중 3개가 틀리면 가운데 값도 틀림), **9프레임 중앙값·15 cm 95% / 27 mm**. 10 cm는 오차 21 mm지만 정상 값을 잘못 고친 비율이 2.2%(15 cm는 1.1%) | 9프레임 중앙값, 15 cm. 실제 404 떨림: Gaussian만 21 → 튐 제거 후 14 |
-| **C** 커널 크기는? (3–21) | 크기 9는 임의 값이다 | 크기를 키우면 떨림은 줄지만 실제 동작도 뭉개짐. 규칙 "두 영상 모두 튐 0% 중 원본 변화가 가장 작은 것": Gaussian 7 (15.9 mm), Moving average 5 (18.1), Gaussian 9 (20.6) | **Gaussian 7프레임** |
-| **D** 커널 필터 값을 학습하면? (CNN처럼) | 학습한 필터가 사람이 정한 Gaussian보다 낫다 | 정답이 없어서 데이터로 회귀 문제를 만듦: 입력 = 주변 6프레임, 정답 = 가운데 가린 프레임(앞 70% 학습, 뒤 30% 테스트). 오차 mm(404 / Addicted): Gaussian 29.7 / 8.0, 선형 회귀 22.8 / 6.2, MLP 가중치 공유(weight sharing) 25.6 ± 0.7 / 7.4 ± 0.1, MLP 전신 43.4 ± 0.2 / 14.3 ± 0.2. 선형 회귀는 바로 옆 프레임 가중치 0.448, 0.447 = 옆 프레임 복사라 결과 떨림 53(Gaussian 33). 정답이 raw라서 잡음까지 배움. 전신 MLP는 파라미터 177,763개 vs 학습 샘플 2,357개로 과적합 | 학습 없이 설명 가능한 Gaussian 유지 |
-| **E** 후처리 결과를 정답으로 학습 (Raw → MLP → 정답) | 후처리 결과를 정답으로 학습한 MLP가 처음 보는 영상도 정제한다 | 한 영상으로 학습, 다른 영상으로 테스트. 오차 mm(Addicted→404 / 404→Addicted): 제공 방법 67 / 14, E1 포즈 전체 출력 236 ± 18 / 85 ± 1, E2 '고칠 양'만 출력 57 ± 1 / 22 ± 0. 같은 영상 검증은 7.2 mm → 새 영상에 일반화 실패. 404의 가장 빠른 10% 프레임 96 mm vs 느린 50% 41 mm | 영상 2개로는 학습 모델이 규칙 기반을 대체하지 못함 |
+자세한 숫자는 `results/experiments.json`과 `results/exp_*.png`에 있습니다.
 
 ## 한계
 
-- **같은 프레임 비교 (원본 영상 → 추출 → 후처리 → Unity, 원본 영상 화면이 들어가 레포에는 올리지 않음):**
-  404 #93(93번째 프레임)은 BlazePose가 팔을 좌우 바꿔 잡은 추출 오류라 후처리로 못 고침. 404 #200은 스켈레톤은 맞지만
-  제공 Unity 코드가 팔 뼈의 방향만 맞추고 비틀림·손목은 반영하지 않아 팔이 꺾여 보임. Addicted #1493은 raw 오류를 후처리가 고침.
-- 좌우 교체 교정(직전 프레임과 더 가까우면 왼팔·오른팔을 바꿈)도 시도했지만, #93은 고쳐진 반면 404에서 147프레임을 연쇄로 잘못 바꿔
-  뼈 길이 CV가 17.1%에서 22.0%로 나빠져 채택하지 않았습니다. 제대로 고치려면 뼈 길이와 영상 속 2D 위치를 함께 보는 방법이 필요합니다.
-- 5프레임 이상 이어진 오류는 9프레임 중앙값이 정상으로 봄. 404는 관절-프레임 13%가 측정이 아닌 보간값.
-- 정답 데이터 없이 지표로만 평가, 영상 2개, 골반 고정(이동 없음). 학습 기반(E)은 새 영상·빠른 동작에서 실패.
-- 영상 fps가 다름: 404는 30 fps, Addicted는 60 fps. 떨림·튀는 값은 프레임 단위 지표라 Addicted가 작게 나오며,
-  Addicted를 30 fps로 맞추면 raw 떨림 46.6, 튀는 값 1.05%입니다(404와의 차이: 떨림 2.9배, 튀는 값 6.6배).
+- 왼팔과 오른팔이 바뀌어 잡히는 오류는 못 고쳤습니다. 바꿔 보는 방법도 시도했는데 오히려 더 나빠져서 쓰지 않았습니다.
+- Unity에서 보면 팔이 좀 어색한데, Unity 코드가 팔 방향만 맞추고 비틀림은 반영하지 않아서 그렇습니다.
+- Unity 로더가 데이터를 불러올 때 자체적으로 평균을 한 번 더 내서, Unity에서는 raw도 꽤 부드럽게 보입니다. 떨림 차이는 스켈레톤 비교 영상에서 더 잘 보입니다.
+- 정답 데이터가 없어서 지표로만 평가했고, 404는 30 fps, Addicted는 60 fps라 프레임 단위 수치를 그대로 비교하기는 어렵습니다.
 
 ## Unity
 
-1. `python scripts/p1_5_export_unity_csv.py --out <UnityProject>/Assets/Data/A3_csv` → CSV 4개 (404·Addicted × raw·final)
-2. 수동 재생: BlazePose 장면의 BlazeDataExtraction Inspector에서 *Load CSV File Directory → index 0..3 → Import CSV → reset & play animation*
-3. 자동 캡처: `unity/A3UnityCapture.cs`를 Unity 프로젝트의 `Assets/Editor/`에 넣고 메뉴 **A3 → Capture in Play Mode** 또는 **A3 → Capture 10 s video frames**.
-   제공된 재생 코드(BlazeDataExtraction의 FixedUpdate → Feed)를 그대로 쓰고, Main Camera 화면을 저장.
-4. 결과: `results/unity/unity_404.mp4`, `unity_addicted.mp4` (10초, 왼쪽 raw / 오른쪽 final)와 사진 `unity_404.png`, `unity_addicted.png`.
-   raw는 골반이 원점이라 캐릭터가 바닥 아래로 꺼지고, final은 바닥 위에서 동작합니다.
-
-제공된 Unity 로더는 CSV를 불러올 때 ±2프레임 이동평균을 한 번 더 적용하므로, Unity에서는 raw도 매끈해 보입니다(404 떨림 134 → 27).
-떨림·튐의 차이는 추가 평활화가 없는 스켈레톤 비교 영상(`results/skeleton_*.mp4`)에서 확인할 수 있습니다.
+`p1_5_export_unity_csv.py`로 만든 CSV를 Unity 프로젝트 `Assets/Data/A3_csv`에 넣고, BlazePose 장면에서 Inspector의 *Load CSV File Directory → Import CSV → reset & play animation*으로 재생했습니다.
+캡처는 `unity/A3UnityCapture.cs`를 `Assets/Editor/`에 넣고 메뉴의 A3에서 했습니다.
